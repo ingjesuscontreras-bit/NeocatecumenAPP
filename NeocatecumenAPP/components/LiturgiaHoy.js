@@ -3,7 +3,7 @@ import { View, TouchableOpacity, ScrollView, StyleSheet, Linking, Alert, Activit
 import Text from './TextoEscalable';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import * as Location from 'expo-location';
+import { getLocales } from 'expo-localization';
 import { informacionLiturgica, urlSantoDelDia } from '../utils/liturgia';
 import { obtenerSanto, claveFecha } from '../utils/evangelio';
 import { SANTOS_POR_PAIS } from '../utils/santosPais';
@@ -11,26 +11,23 @@ import EvangelioDia from './EvangelioDia';
 import { COLORS } from '../theme/colors';
 import { SPACING, RADIUS, FONT } from '../theme/layout';
 
-// Intenta con la ubicación; si no hay permiso, usa la región del teléfono (ej. "es-DO" → "DO")
-async function detectarPais() {
+// El país sale de la región configurada en el teléfono (Ajustes → Idioma y región).
+// No pide permisos ni usa la ubicación.
+const regionValida = (r) => (typeof r === 'string' && /^[A-Za-z]{2}$/.test(r) ? r.toUpperCase() : null);
+
+function detectarPais() {
   try {
-    const permiso = await Location.requestForegroundPermissionsAsync();
-    if (permiso.status === 'granted') {
-      const posicion =
-        (await Location.getLastKnownPositionAsync()) ||
-        (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
-      if (posicion) {
-        const [lugar] = await Location.reverseGeocodeAsync(posicion.coords);
-        if (lugar?.isoCountryCode) return lugar.isoCountryCode.toUpperCase();
-      }
+    for (const l of getLocales()) {
+      const region = regionValida(l.regionCode);
+      if (region) return region;
     }
   } catch (error) {
-    console.log('No se pudo obtener la ubicación:', error);
+    // seguimos con el respaldo
   }
   try {
     const locale = Intl.DateTimeFormat().resolvedOptions().locale;
-    const region = locale.split('-')[1];
-    if (region) return region.toUpperCase();
+    const region = regionValida(locale.split('-').pop());
+    if (region) return region;
   } catch (error) {
     // sin respaldo disponible
   }
@@ -40,7 +37,7 @@ async function detectarPais() {
 export default function LiturgiaHoy() {
   const navigation = useNavigation();
   const [hoy, setHoy] = useState(new Date());
-  const [codigoPais, setCodigoPais] = useState(null);
+  const [codigoPais] = useState(() => detectarPais());
   const [santo, setSanto] = useState(null);
   const [cargandoSanto, setCargandoSanto] = useState(true);
   const claveHoy = claveFecha(hoy);
@@ -51,16 +48,6 @@ export default function LiturgiaHoy() {
       setHoy(new Date());
     }, [])
   );
-
-  useEffect(() => {
-    let activo = true;
-    detectarPais().then((codigo) => {
-      if (activo) setCodigoPais(codigo);
-    });
-    return () => {
-      activo = false;
-    };
-  }, []);
 
   // Pre-búsqueda del santo del día al abrir la app
   useEffect(() => {
@@ -158,13 +145,13 @@ export default function LiturgiaHoy() {
       {/* ---------- Santo de tu país ---------- */}
       <View style={styles.card}>
         <View style={styles.encabezado}>
-          <Ionicons name="location" size={22} color={COLORS.primary} />
+          <Ionicons name="flag" size={22} color={COLORS.primary} />
           <Text style={styles.cardTitulo}>Santo de tu país</Text>
         </View>
 
         {datosPais ? (
           <>
-            <Text style={styles.lineaSuave}>📍 {datosPais.pais}</Text>
+            <Text style={styles.lineaSuave}>{datosPais.pais}</Text>
             {datosPais.santos.map((s) => (
               <View key={s.nombre} style={styles.santoPais}>
                 <Text style={styles.santoNombre}>{s.nombre}</Text>
@@ -176,7 +163,7 @@ export default function LiturgiaHoy() {
           <Text style={styles.lineaSuave}>
             {codigoPais
               ? `Todavía no tenemos los patronos de tu país (${codigoPais}) en la lista.`
-              : 'No pudimos detectar tu país.'}
+              : 'No pudimos saber tu país. Revisa la región en los ajustes de tu teléfono.'}
           </Text>
         )}
       </View>
