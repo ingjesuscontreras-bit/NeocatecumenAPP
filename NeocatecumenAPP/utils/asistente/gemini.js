@@ -8,6 +8,23 @@
 // el cupo gratis del día; nunca puede generar cobros.
 
 import { INSTRUCCIONES_ASISTENTE } from './instrucciones.js';
+import { informacionLiturgica } from '../liturgia';
+
+// Le dice al asistente qué día es y en qué tiempo litúrgico estamos (el modelo no lo sabe solo).
+function contextoDeHoy() {
+  try {
+    const i = informacionLiturgica(new Date());
+    return (
+      '\n\nCONTEXTO DE HOY (dato de la aplicación; úsalo cuando la pregunta dependa de la fecha): ' +
+      `Hoy es ${i.fechaTexto}. ${i.titulo}${i.anioFerial ? ` (${i.anioFerial})` : ''}. ` +
+      `Tiempo litúrgico: ${i.tiempo}${i.salterio ? `. Salterio: ${i.salterio}ª semana` : ''}. ` +
+      'Si te preguntan por el Evangelio o las lecturas de hoy y no estás seguro del pasaje exacto, no lo inventes: ' +
+      'indica que en la aplicación están en Inicio (Evangelio del día) y en Liturgia (Lecturas de la Misa y Escuchar).'
+    );
+  } catch (e) {
+    return '';
+  }
+}
 
 const API_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -64,7 +81,7 @@ function construirCuerpo(historial) {
   while (recientes.length && recientes[0].rol !== 'usuario') recientes.shift();
 
   return {
-    systemInstruction: { parts: [{ text: INSTRUCCIONES_ASISTENTE }] },
+    systemInstruction: { parts: [{ text: INSTRUCCIONES_ASISTENTE + contextoDeHoy() }] },
     contents: recientes.map((m) => ({
       role: m.rol === 'usuario' ? 'user' : 'model',
       parts: [{ text: m.texto }],

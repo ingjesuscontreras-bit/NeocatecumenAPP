@@ -9,6 +9,7 @@ import { db } from '../firebase/config';
 import { useComunidad } from '../context/ComunidadContext';
 import { informacionLiturgica, HORAS, urlHora, URL_LECTURAS } from '../utils/liturgia';
 import { usePantallaAncha } from '../utils/pantallaAncha';
+import EscucharHoy from '../components/EscucharHoy';
 import { COLORS } from '../theme/colors';
 import { SPACING, RADIUS, FONT, SOMBRA_TARJETA } from '../theme/layout';
 
@@ -185,6 +186,9 @@ export default function LiturgiaScreen() {
 
   const seccionMisa = (
     <>
+      <Text style={styles.seccion}>Escuchar</Text>
+      <EscucharHoy />
+
       <Text style={styles.seccion}>Misa del día</Text>
       <Fila icono="reader-outline" texto="Lecturas de la Misa" onPress={() => abrirEnlace(URL_LECTURAS)} color={COLORS.accent} />
       <Fila icono="library-outline" texto="Misal" onPress={() => abrirEnlace(URL_MISAL)} color={COLORS.accent} />
@@ -268,7 +272,7 @@ export default function LiturgiaScreen() {
 
       <Text style={styles.credito}>
         Los textos de la Misa, las horas y las oraciones se abren en iBreviary (Pro Terra Sancta). Las lecturas de la
-        semana se abren en EWTN.
+        semana se abren en EWTN. Los audios de Laudes y Evangelio se abren en YouTube.
       </Text>
     </ScrollView>
   );
