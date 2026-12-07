@@ -37,6 +37,33 @@ import { registrarPush } from '../utils/registrarPush';
 
 const ComunidadContext = createContext(null);
 const CLAVE_STORAGE = 'neocatecumenapp:comunidadId';
+// Copia de los datos de la comunidad: permite entrar al instante aunque no haya señal
+const CLAVE_DATOS = 'neocatecumenapp:comunidadDatos';
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Repite una consulta si falla por conexión (señal débil al abrir la app).
+async function conReintentos(consulta, intentos = 3) {
+  let ultimoError;
+  for (let i = 0; i < intentos; i++) {
+    try {
+      return await consulta();
+    } catch (error) {
+      ultimoError = error;
+      if (i < intentos - 1) await esperar(1500 * (i + 1));
+    }
+  }
+  throw ultimoError;
+}
+
+async function leerDatosGuardados() {
+  try {
+    const texto = await AsyncStorage.getItem(CLAVE_DATOS);
+    return texto ? JSON.parse(texto) : null;
+  } catch (e) {
+    return null;
+  }
+}
 
 export function ComunidadProvider({ children }) {
   const [modo, setModo] = useState(null);
@@ -53,7 +80,7 @@ export function ComunidadProvider({ children }) {
         // Responsable: tiene correo
         if (user.email) {
           const q = query(collection(db, 'comunidades'), where('adminUid', '==', user.uid));
-          const resultados = await getDocs(q);
+          const resultados = await conReintentos(() => getDocs(q));
           if (!resultados.empty) {
             const docComunidad = resultados.docs[0];
             setComunidadId(docComunidad.id);
@@ -65,20 +92,49 @@ export function ComunidadProvider({ children }) {
 
         // Miembro: sesión anónima + comunidad guardada
         const idGuardado = await AsyncStorage.getItem(CLAVE_STORAGE);
-        if (idGuardado) {
-          const snapMiembro = await getDoc(doc(db, 'comunidades', idGuardado, 'miembros', user.uid));
-          if (snapMiembro.exists()) {
-            const snapComunidad = await getDoc(doc(db, 'comunidades', idGuardado));
-            if (snapComunidad.exists()) {
-              setComunidadId(idGuardado);
-            registrarPush(idGuardado, user.uid);
-              setComunidad(snapComunidad.data());
-              setModo('miembro');
-            }
-          } else {
+        if (!idGuardado) return;
+
+        // 1) Entrar de inmediato con lo guardado, sin esperar a internet
+        const datosGuardados = await leerDatosGuardados();
+        if (datosGuardados) {
+          setComunidadId(idGuardado);
+          setComunidad(datosGuardados);
+          setModo('miembro');
+          setCargando(false);
+        }
+
+        // 2) Confirmar con el servidor (con reintentos si la señal es débil)
+        let snapMiembro;
+        try {
+          snapMiembro = await conReintentos(() =>
+            getDoc(doc(db, 'comunidades', idGuardado, 'miembros', user.uid))
+          );
+        } catch (error) {
+          // Sin conexión: si ya entró con lo guardado, se queda dentro.
+          console.log('No se pudo comprobar el miembro (se reintentará al volver a abrir):', error?.code);
+          return;
+        }
+
+        // Solo se borra el registro si el servidor confirma que ya no es miembro
+        if (!snapMiembro.exists()) {
+          if (!snapMiembro.metadata?.fromCache) {
             // El responsable lo expulsó: limpiamos
-            await AsyncStorage.removeItem(CLAVE_STORAGE);
+            await AsyncStorage.multiRemove([CLAVE_STORAGE, CLAVE_DATOS]);
+            setModo(null);
+            setComunidadId(null);
+            setComunidad(null);
           }
+          return;
+        }
+
+        const snapComunidad = await conReintentos(() => getDoc(doc(db, 'comunidades', idGuardado)));
+        if (snapComunidad.exists()) {
+          const datos = snapComunidad.data();
+          setComunidadId(idGuardado);
+          setComunidad(datos);
+          setModo('miembro');
+          AsyncStorage.setItem(CLAVE_DATOS, JSON.stringify(datos)).catch(() => {});
+          registrarPush(idGuardado, user.uid);
         }
       } catch (error) {
         console.log('Error al restaurar la sesión:', error);
@@ -161,8 +217,9 @@ export function ComunidadProvider({ children }) {
 
       const snapComunidad = await getDoc(doc(db, 'comunidades', idComunidad));
       await AsyncStorage.setItem(CLAVE_STORAGE, idComunidad);
+      await AsyncStorage.setItem(CLAVE_DATOS, JSON.stringify(snapComunidad.data() || {}));
       setComunidadId(idComunidad);
-    registrarPush(idComunidad, credenciales.user.uid);
+      registrarPush(idComunidad, credenciales.user.uid);
       setComunidad(snapComunidad.data());
       setModo('miembro');
     } catch (error) {
@@ -185,7 +242,7 @@ export function ComunidadProvider({ children }) {
     } catch (error) {
       console.log('No se pudo quitar el registro de miembro:', error?.code);
     }
-    await AsyncStorage.removeItem(CLAVE_STORAGE);
+    await AsyncStorage.multiRemove([CLAVE_STORAGE, CLAVE_DATOS]);
     await signOut(auth);
     setModo(null);
     setComunidadId(null);
