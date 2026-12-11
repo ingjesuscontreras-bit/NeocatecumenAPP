@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Linking, Alert, ActivityIndicator, BackHandler } from 'react-native';
 import Text from '../components/TextoEscalable';
 import AsistenteScreen from './AsistenteScreen';
+import OracionesScreen from './OracionesScreen';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { collection, getDocs } from 'firebase/firestore';
@@ -142,6 +143,7 @@ export default function LiturgiaScreen() {
   const [recursos, setRecursos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [mostrarAsistente, setMostrarAsistente] = useState(false);
+  const [mostrarOraciones, setMostrarOraciones] = useState(false);
 
   // Botón físico "atrás" de Android: cierra el asistente y vuelve a Liturgia
   useEffect(() => {
@@ -176,6 +178,11 @@ export default function LiturgiaScreen() {
 
   const info = informacionLiturgica(hoy);
 
+  // Oraciones maneja su propio botón "atrás" (para volver de una oración a la lista)
+  if (mostrarOraciones) {
+    return <OracionesScreen onVolver={() => setMostrarOraciones(false)} />;
+  }
+
   if (mostrarAsistente) {
     return (
       <View style={ancha ? styles.asistenteAncho : styles.asistenteNormal}>
@@ -206,7 +213,8 @@ export default function LiturgiaScreen() {
       ))}
 
       <Text style={styles.seccion}>Oraciones</Text>
-      <Fila icono="heart-outline" texto="Oraciones y devociones" onPress={() => abrirEnlace(URL_ORACIONES)} />
+      <Fila icono="heart-outline" texto="Santo Rosario y oraciones" onPress={() => setMostrarOraciones(true)} />
+      <Fila icono="globe-outline" texto="Más devociones (iBreviary)" onPress={() => abrirEnlace(URL_ORACIONES)} color={COLORS.accent} />
 
       <Text style={styles.seccion}>Recursos de tu comunidad</Text>
       <TouchableOpacity
@@ -271,7 +279,7 @@ export default function LiturgiaScreen() {
       )}
 
       <Text style={styles.credito}>
-        Los textos de la Misa, las horas y las oraciones se abren en iBreviary (Pro Terra Sancta). Las lecturas de la
+        Los textos de la Misa, las horas y las devociones se abren en iBreviary (Pro Terra Sancta). Las lecturas de la
         semana se abren en EWTN. Los audios de Laudes y Evangelio se abren en YouTube.
       </Text>
     </ScrollView>
