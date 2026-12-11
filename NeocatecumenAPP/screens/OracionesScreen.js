@@ -19,6 +19,7 @@ import {
   ORDEN_MISTERIOS,
   misteriosDeHoy,
   pasosRosario,
+  pasosCoronilla,
   COMO_REZAR_ROSARIO,
 } from '../utils/oraciones';
 
@@ -121,7 +122,7 @@ function Partes({ partes }) {
 }
 
 // Contador de Ave María: se toca cada cuenta (o el botón grande) para avanzar
-function Cuentas({ total }) {
+function Cuentas({ total, nombre = 'Ave María' }) {
   const [rezadas, setRezadas] = useState(0);
   const completo = rezadas >= total;
   return (
@@ -133,7 +134,7 @@ function Cuentas({ total }) {
             onPress={() => setRezadas(i + 1 === rezadas ? i : i + 1)}
             style={[styles.cuenta, i < rezadas && styles.cuentaLlena]}
             accessibilityRole="button"
-            accessibilityLabel={`Ave María ${i + 1}`}
+            accessibilityLabel={`${nombre} ${i + 1}`}
           />
         ))}
       </View>
@@ -143,7 +144,7 @@ function Cuentas({ total }) {
         accessibilityRole="button"
       >
         <Text style={styles.botonContarTexto}>
-          {completo ? `✓ ${total} Ave María — volver a empezar` : `Ave María ${rezadas + 1} de ${total}  (tocar)`}
+          {completo ? `✓ ${total} de ${total} — volver a empezar` : `${nombre}: ${rezadas + 1} de ${total}  (tocar)`}
         </Text>
       </TouchableOpacity>
     </View>
@@ -154,7 +155,8 @@ function Cuentas({ total }) {
 
 export default function OracionesScreen({ onVolver }) {
   const ancha = usePantallaAncha();
-  // vista: { tipo: 'lista' } | { tipo: 'oracion', id } | { tipo: 'rosarioMenu' } | { tipo: 'rosario', clave, paso }
+  // vista: { tipo: 'lista' } | { tipo: 'oracion', id } | { tipo: 'rosarioMenu' }
+  //      | { tipo: 'rosario', clave, paso } | { tipo: 'coronilla', paso }
   const [vista, setVista] = useState({ tipo: 'lista' });
   const scrollRef = useRef(null);
 
@@ -205,7 +207,15 @@ export default function OracionesScreen({ onVolver }) {
           <View key={g.id}>
             <Text style={styles.seccion}>{g.titulo}</Text>
             {ORACIONES.filter((o) => o.grupo === g.id).map((o) => (
-              <Fila key={o.id} icono={o.icono} texto={o.titulo} onPress={() => setVista({ tipo: 'oracion', id: o.id })} />
+              <Fila
+                key={o.id}
+                icono={o.icono}
+                texto={o.titulo}
+                detalle={o.guiado ? 'Guiada paso a paso' : undefined}
+                onPress={() =>
+                  setVista(o.guiado ? { tipo: o.guiado, paso: 0 } : { tipo: 'oracion', id: o.id })
+                }
+              />
             ))}
           </View>
         ))}
@@ -265,12 +275,14 @@ export default function OracionesScreen({ onVolver }) {
     );
   }
 
-  if (vista.tipo === 'rosario') {
-    const pasos = pasosRosario(vista.clave);
+  if (vista.tipo === 'rosario' || vista.tipo === 'coronilla') {
+    const esRosario = vista.tipo === 'rosario';
+    const pasos = esRosario ? pasosRosario(vista.clave) : pasosCoronilla();
     const paso = pasos[vista.paso];
     const esUltimo = vista.paso === pasos.length - 1;
-    titulo = MISTERIOS[vista.clave].nombre;
+    titulo = esRosario ? MISTERIOS[vista.clave].nombre : 'Coronilla de la Misericordia';
     const ir = (n) => setVista({ ...vista, paso: n });
+    const terminar = () => setVista(esRosario ? { tipo: 'rosarioMenu' } : { tipo: 'lista' });
 
     contenido = (
       <>
@@ -294,7 +306,9 @@ export default function OracionesScreen({ onVolver }) {
 
         <View style={styles.cardTexto}>
           <Partes partes={paso.partes} />
-          {paso.cuentas ? <Cuentas key={`${vista.clave}-${vista.paso}`} total={paso.cuentas} /> : null}
+          {paso.cuentas ? (
+            <Cuentas key={`${vista.tipo}-${vista.clave || ''}-${vista.paso}`} total={paso.cuentas} nombre={paso.nombreCuenta} />
+          ) : null}
           {paso.despues ? <Partes partes={paso.despues} /> : null}
         </View>
 
@@ -310,7 +324,7 @@ export default function OracionesScreen({ onVolver }) {
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.botonNav, styles.botonNavPrincipal]}
-            onPress={() => (esUltimo ? setVista({ tipo: 'rosarioMenu' }) : ir(vista.paso + 1))}
+            onPress={() => (esUltimo ? terminar() : ir(vista.paso + 1))}
             accessibilityRole="button"
           >
             <Text style={[styles.botonNavTexto, { color: '#FFFFFF' }]}>
@@ -330,7 +344,7 @@ export default function OracionesScreen({ onVolver }) {
         <ScrollView ref={scrollRef} contentContainerStyle={styles.scrollContent}>
           {contenido}
           <Text style={styles.credito}>
-            Oraciones tradicionales de la Iglesia. El orden del Rosario sigue la guía de la Santa Sede.
+            Oraciones tradicionales de la Iglesia. El orden del Rosario sigue la guía de la Santa Sede; la Coronilla, la de Santa Faustina.
           </Text>
         </ScrollView>
       </View>

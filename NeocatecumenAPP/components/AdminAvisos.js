@@ -11,6 +11,7 @@ import { normalizarUrl, diasDesdeHoy, separarAvisos } from '../utils/avisos';
 import { textoFecha } from '../utils/eventos';
 import { avisar, confirmar } from '../utils/dialogos';
 import CampoFechaWeb from './CampoFechaWeb';
+import { compartirEnWhatsApp, textoAviso } from '../utils/compartirWhatsApp';
 import { COLORS } from '../theme/colors';
 import { SPACING, RADIUS, FONT, SOMBRA_TARJETA } from '../theme/layout';
 
@@ -149,7 +150,8 @@ function construirDatos(v) {
 }
 
 export default function AdminAvisos() {
-  const { comunidadId } = useComunidad();
+  const { comunidadId, comunidad } = useComunidad();
+  const compartir = (aviso) => compartirEnWhatsApp(textoAviso(aviso, comunidad?.nombre));
   const [avisos, setAvisos] = useState([]);
   const [cargando, setCargando] = useState(true);
 
@@ -189,7 +191,12 @@ export default function AdminAvisos() {
       setNuevo(valorNuevo());
       await cargar();
       enviarNotificacionComunidad(comunidadId, 'Nuevo aviso', datos.titulo);
-      avisar('¡Publicado!', 'El aviso ya está visible para tu comunidad.');
+      const enviar = await confirmar(
+        '¡Publicado!',
+        'El aviso ya está visible en la app. ¿Quieres compartirlo también en el grupo de WhatsApp?',
+        'Compartir en WhatsApp'
+      );
+      if (enviar) compartir(datos);
     } catch (error) {
       avisar('Error al publicar', error.message);
     } finally {
@@ -266,6 +273,9 @@ export default function AdminAvisos() {
               {a.enlace ? '  ·  🔗 con enlace' : ''}
             </Text>
           </View>
+          <TouchableOpacity onPress={() => compartir(a)} style={styles.botonIcono} accessibilityLabel="Compartir en WhatsApp">
+            <Ionicons name="logo-whatsapp" size={19} color="#25D366" />
+          </TouchableOpacity>
           <TouchableOpacity onPress={() => iniciarEdicion(a)} style={styles.botonIcono}>
             <Ionicons name="pencil-outline" size={18} color={COLORS.primary} />
           </TouchableOpacity>

@@ -69,27 +69,32 @@ export default function InicioScreen() {
     </View>
   );
 
-  const avisosYEncuentros = (
+  // Próximos encuentros primero y compactos: así se ven sin mover la pantalla,
+  // aunque el teléfono tenga la letra grande. Si no hay, queda una línea visible.
+  const encuentros = (
     <>
-      <AvisosComunidad refresco={refresco} />
+      <View style={styles.tituloFila}>
+        <Ionicons name="calendar" size={22} color={COLORS.primary} />
+        <Text style={styles.tituloSeccion}>Próximos encuentros</Text>
+        {!cargando && celebraciones.length > 0 && (
+          <View style={styles.contador}>
+            <Text style={styles.contadorTexto}>{celebraciones.length}</Text>
+          </View>
+        )}
+      </View>
 
-      <Text style={styles.tituloSeccion}>Próximos encuentros</Text>
-
-      {cargando && <ActivityIndicator color={COLORS.primary} style={{ marginTop: SPACING.md }} />}
+      {cargando && <ActivityIndicator color={COLORS.primary} style={{ marginVertical: SPACING.sm }} />}
 
       {!cargando && celebraciones.length === 0 && (
         <View style={styles.cardVacia}>
-          <Ionicons name="calendar-outline" size={28} color={COLORS.textMuted} />
-          <Text style={styles.vaciaTexto}>No hay encuentros próximos. Tu responsable publicará los siguientes.</Text>
+          <Ionicons name="calendar-outline" size={22} color={COLORS.textMuted} />
+          <Text style={styles.vaciaTexto}>No hay encuentros próximos.</Text>
         </View>
       )}
 
       {celebraciones.map((c) => (
         <View key={c.id} style={styles.cardEvento}>
-          <View style={styles.cardEventoHeader}>
-            <Ionicons name="calendar" size={22} color={COLORS.primary} />
-            <Text style={styles.cardEventoTitulo}>{c.titulo}</Text>
-          </View>
+          <Text style={styles.cardEventoTitulo}>{c.titulo}</Text>
           <Text style={styles.cardEventoDetalle}>
             📅 {c.fecha}
             {c.hora ? `  ·  🕗 ${c.hora}` : ''}
@@ -97,6 +102,14 @@ export default function InicioScreen() {
           {c.lugar ? <Text style={styles.cardEventoDetalle}>📍 {c.lugar}</Text> : null}
         </View>
       ))}
+    </>
+  );
+
+  const avisosYEncuentros = (
+    <>
+      {encuentros}
+      <View style={{ height: SPACING.sm }} />
+      <AvisosComunidad refresco={refresco} />
     </>
   );
 
@@ -132,6 +145,7 @@ export default function InicioScreen() {
       {/* ========== MITAD SUPERIOR ========== */}
       <View style={styles.mitadSuperior}>
         <ScrollView
+          style={{ flexGrow: 0 }}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
             <RefreshControl
@@ -145,9 +159,10 @@ export default function InicioScreen() {
             />
           }
         >
-          <Text style={styles.saludo}>👋 ¡Bienvenido/a!</Text>
-          <SelectorTamanoLetra />
           {banner}
+          <View style={styles.selectorArriba}>
+            <SelectorTamanoLetra />
+          </View>
           {avisosYEncuentros}
         </ScrollView>
       </View>
@@ -162,9 +177,9 @@ export default function InicioScreen() {
 
 const styles = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: COLORS.background },
-  mitadSuperior: { flex: 1 },
+  mitadSuperior: { flexGrow: 0, flexShrink: 1, maxHeight: '62%' },
   mitadInferior: {
-    flex: 1.1,
+    flex: 1,
     backgroundColor: COLORS.card,
     borderTopLeftRadius: RADIUS.lg + 6,
     borderTopRightRadius: RADIUS.lg + 6,
@@ -181,14 +196,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.primary,
     borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.lg - 4,
+    paddingVertical: SPACING.sm + 2,
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.md,
     ...SOMBRA_TARJETA,
     shadowColor: COLORS.primary,
     shadowOpacity: 0.3,
   },
   bannerEtiqueta: { fontSize: FONT.pequeno - 2, fontWeight: '700', letterSpacing: 1.5, color: '#D9D3F5' },
-  bannerNombre: { fontSize: FONT.titulo, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
+  bannerNombre: { fontSize: FONT.subtitulo + 3, fontWeight: '800', color: '#FFFFFF', marginTop: 2 },
   botonModo: {
     width: 44,
     height: 44,
@@ -198,27 +214,44 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: SPACING.sm,
   },
-  tituloSeccion: { fontSize: FONT.subtitulo + 3, fontWeight: '800', color: COLORS.text, marginBottom: SPACING.sm + 2 },
+  tituloFila: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.sm },
+  tituloSeccion: { flex: 1, fontSize: FONT.subtitulo + 3, fontWeight: '800', color: COLORS.text, marginLeft: SPACING.sm },
+  contador: {
+    minWidth: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  contadorTexto: { color: '#FFFFFF', fontWeight: '800', fontSize: FONT.pequeno },
   cardVacia: {
+    flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.md,
-    padding: SPACING.lg,
+    paddingVertical: SPACING.sm + 4,
+    paddingHorizontal: SPACING.md,
     borderWidth: 1,
     borderColor: COLORS.border,
+    borderStyle: 'dashed',
   },
-  vaciaTexto: { fontSize: FONT.texto - 1, color: COLORS.textMuted, textAlign: 'center', marginTop: SPACING.sm },
+  vaciaTexto: { flex: 1, fontSize: FONT.texto - 1, color: COLORS.textMuted, marginLeft: SPACING.sm },
+  selectorArriba: { marginBottom: SPACING.md },
   cardEvento: {
     backgroundColor: COLORS.card,
     borderRadius: RADIUS.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm + 2,
+    paddingVertical: SPACING.sm + 2,
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.sm,
     borderWidth: 1,
     borderColor: COLORS.border,
+    borderLeftWidth: 5,
+    borderLeftColor: COLORS.primary,
     ...SOMBRA_TARJETA,
   },
-  cardEventoHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.sm },
-  cardEventoTitulo: { fontSize: FONT.subtitulo, fontWeight: '700', color: COLORS.text, marginLeft: SPACING.sm, flex: 1 },
+  cardEventoTitulo: { fontSize: FONT.subtitulo, fontWeight: '700', color: COLORS.text },
   cardEventoDetalle: { fontSize: FONT.texto - 1, color: COLORS.textMuted, marginTop: 2 },
 
   // ----- Diseño de computadora -----

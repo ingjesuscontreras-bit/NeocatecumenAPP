@@ -3,6 +3,10 @@ import { View, TouchableOpacity, ScrollView, StyleSheet, Linking, Alert, Activit
 import Text from '../components/TextoEscalable';
 import AsistenteScreen from './AsistenteScreen';
 import OracionesScreen from './OracionesScreen';
+import LecturasDiaScreen, { textoDia } from './LecturasDiaScreen';
+import CalendarioModal from '../components/CalendarioModal';
+import SantoDelDia from '../components/SantoDelDia';
+import { dentroDeRango } from '../utils/lecturas';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { collection, getDocs } from 'firebase/firestore';
@@ -16,38 +20,6 @@ import { SPACING, RADIUS, FONT, SOMBRA_TARJETA } from '../theme/layout';
 
 const URL_MISAL = 'http://www.ibreviary.com/m2/messale.php?b=1&lang=es';
 const URL_ORACIONES = 'http://www.ibreviary.com/m2/preghiere.php?b=1&lang=es';
-
-// ---------- Semana: fechas y enlaces ----------
-const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-const dosDigitos = (n) => String(n).padStart(2, '0');
-const fechaISO = (d) => `${d.getFullYear()}-${dosDigitos(d.getMonth() + 1)}-${dosDigitos(d.getDate())}`;
-const urlLecturasDe = (d) => `https://www.ewtn.com/es/catolicismo/lecturas/${fechaISO(d)}`;
-
-// Lunes de la semana de "fecha", movido "desplazamiento" semanas
-function inicioDeSemana(fecha, desplazamiento) {
-  const d = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
-  const diasDesdeLunes = (d.getDay() + 6) % 7;
-  d.setDate(d.getDate() - diasDesdeLunes + desplazamiento * 7);
-  return d;
-}
-
-function diasDeSemana(lunes) {
-  return Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(lunes);
-    d.setDate(lunes.getDate() + i);
-    return d;
-  });
-}
-
-function textoRango(dias) {
-  const a = dias[0];
-  const b = dias[6];
-  return a.getMonth() === b.getMonth()
-    ? `${a.getDate()} – ${b.getDate()} ${MESES[b.getMonth()]}`
-    : `${a.getDate()} ${MESES[a.getMonth()]} – ${b.getDate()} ${MESES[b.getMonth()]}`;
-}
 
 async function abrirEnlace(url) {
   if (!/^https?:\/\//i.test(url)) {
@@ -71,67 +43,27 @@ function Fila({ icono, texto, onPress, color = COLORS.primary }) {
   );
 }
 
-function MisasSemana({ hoy }) {
-  const [desplazamiento, setDesplazamiento] = useState(0);
-  const dias = diasDeSemana(inicioDeSemana(hoy, desplazamiento));
-  const hoyISO = fechaISO(hoy);
-
+// Una línea con las lecturas de hoy y un botón para elegir otro día en el calendario
+function LineaLecturas({ hoy, onAbrir, onCalendario }) {
   return (
-    <View style={styles.cardSemana}>
-      <View style={styles.semanaCabecera}>
-        <TouchableOpacity
-          style={styles.flecha}
-          onPress={() => setDesplazamiento(desplazamiento - 1)}
-          accessibilityRole="button"
-          accessibilityLabel="Semana anterior"
-        >
-          <Ionicons name="chevron-back" size={26} color={COLORS.primary} />
-        </TouchableOpacity>
-        <View style={styles.semanaCentro}>
-          <Text style={styles.semanaRango}>{textoRango(dias)}</Text>
-          {desplazamiento !== 0 && (
-            <TouchableOpacity onPress={() => setDesplazamiento(0)} accessibilityRole="button">
-              <Text style={styles.volverSemana}>Volver a esta semana</Text>
-            </TouchableOpacity>
-          )}
+    <View style={styles.lineaLecturas}>
+      <TouchableOpacity style={styles.lineaLecturasPrincipal} onPress={onAbrir} activeOpacity={0.7}>
+        <Ionicons name="reader-outline" size={22} color={COLORS.accent} />
+        <View style={{ flex: 1, marginLeft: SPACING.sm + 4 }}>
+          <Text style={styles.filaTextoSolo}>Lecturas de hoy</Text>
+          <Text style={styles.lineaLecturasFecha}>{textoDia(hoy)}</Text>
         </View>
-        <TouchableOpacity
-          style={styles.flecha}
-          onPress={() => setDesplazamiento(desplazamiento + 1)}
-          accessibilityRole="button"
-          accessibilityLabel="Semana siguiente"
-        >
-          <Ionicons name="chevron-forward" size={26} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
-
-      {dias.map((d) => {
-        const esHoy = fechaISO(d) === hoyISO;
-        return (
-          <TouchableOpacity
-            key={fechaISO(d)}
-            style={[styles.dia, esHoy && styles.diaHoy]}
-            onPress={() => abrirEnlace(urlLecturasDe(d))}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={`Lecturas del ${DIAS[d.getDay()]} ${d.getDate()}`}
-          >
-            <Text style={[styles.diaTexto, esHoy && styles.diaTextoHoy]}>
-              {DIAS[d.getDay()]} {d.getDate()} {MESES[d.getMonth()]}
-            </Text>
-            {esHoy && (
-              <View style={styles.etiquetaHoy}>
-                <Text style={styles.etiquetaHoyTexto}>Hoy</Text>
-              </View>
-            )}
-            <Ionicons name="open-outline" size={18} color={COLORS.textMuted} />
-          </TouchableOpacity>
-        );
-      })}
-
-      <Text style={styles.notaGuardar}>
-        Para guardar un día: ábrelo y usa Compartir → Imprimir → Guardar como PDF.
-      </Text>
+        <Ionicons name="chevron-forward" size={20} color={COLORS.textMuted} />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.botonCalendario}
+        onPress={onCalendario}
+        accessibilityRole="button"
+        accessibilityLabel="Elegir otro día en el calendario"
+      >
+        <Ionicons name="calendar" size={24} color="#FFFFFF" />
+        <Text style={styles.botonCalendarioTexto}>Otro día</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -144,6 +76,8 @@ export default function LiturgiaScreen() {
   const [cargando, setCargando] = useState(true);
   const [mostrarAsistente, setMostrarAsistente] = useState(false);
   const [mostrarOraciones, setMostrarOraciones] = useState(false);
+  const [fechaLecturas, setFechaLecturas] = useState(null); // si tiene fecha, se muestran las lecturas de ese día
+  const [calendario, setCalendario] = useState(false);
 
   // Botón físico "atrás" de Android: cierra el asistente y vuelve a Liturgia
   useEffect(() => {
@@ -179,6 +113,16 @@ export default function LiturgiaScreen() {
   const info = informacionLiturgica(hoy);
 
   // Oraciones maneja su propio botón "atrás" (para volver de una oración a la lista)
+  if (fechaLecturas) {
+    return (
+      <LecturasDiaScreen
+        fecha={fechaLecturas}
+        onVolver={() => setFechaLecturas(null)}
+        onCambiarFecha={setFechaLecturas}
+      />
+    );
+  }
+
   if (mostrarOraciones) {
     return <OracionesScreen onVolver={() => setMostrarOraciones(false)} />;
   }
@@ -200,8 +144,11 @@ export default function LiturgiaScreen() {
       <Fila icono="reader-outline" texto="Lecturas de la Misa" onPress={() => abrirEnlace(URL_LECTURAS)} color={COLORS.accent} />
       <Fila icono="library-outline" texto="Misal" onPress={() => abrirEnlace(URL_MISAL)} color={COLORS.accent} />
 
-      <Text style={styles.subseccion}>Misas de la semana</Text>
-      <MisasSemana hoy={hoy} />
+      <Text style={styles.subseccion}>Lecturas por día</Text>
+      <LineaLecturas hoy={hoy} onAbrir={() => setFechaLecturas(hoy)} onCalendario={() => setCalendario(true)} />
+
+      <Text style={styles.seccion}>Santos</Text>
+      <SantoDelDia fecha={hoy} />
     </>
   );
 
@@ -279,14 +226,50 @@ export default function LiturgiaScreen() {
       )}
 
       <Text style={styles.credito}>
-        Los textos de la Misa, las horas y las devociones se abren en iBreviary (Pro Terra Sancta). Las lecturas de la
-        semana se abren en EWTN. Los audios de Laudes y Evangelio se abren en YouTube.
+        Los textos de la Misa, las horas y las devociones se abren en iBreviary (Pro Terra Sancta). Las citas de cada día
+        vienen de Evangelizo y los textos completos se abren en EWTN. Los audios de Laudes y Evangelio se abren en YouTube.
       </Text>
+      <CalendarioModal
+        visible={calendario}
+        seleccion={hoy}
+        titulo="¿De qué día quieres las lecturas?"
+        permitido={(d) => dentroDeRango(d)}
+        onCerrar={() => setCalendario(false)}
+        onElegir={(d) => {
+          setCalendario(false);
+          setFechaLecturas(d);
+        }}
+      />
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  lineaLecturas: { flexDirection: 'row', alignItems: 'stretch', marginBottom: SPACING.sm, gap: SPACING.sm },
+  lineaLecturasPrincipal: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 60,
+    backgroundColor: COLORS.card,
+    borderRadius: RADIUS.sm + 4,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: SPACING.md,
+    ...SOMBRA_TARJETA,
+  },
+  filaTextoSolo: { fontSize: FONT.texto, fontWeight: '600', color: COLORS.text },
+  lineaLecturasFecha: { fontSize: FONT.pequeno, color: COLORS.textMuted, marginTop: 2 },
+  botonCalendario: {
+    width: 84,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.accent,
+    borderRadius: RADIUS.sm + 4,
+    paddingVertical: SPACING.xs,
+    ...SOMBRA_TARJETA,
+  },
+  botonCalendarioTexto: { color: '#FFFFFF', fontWeight: '700', fontSize: FONT.pequeno, marginTop: 2 },
   container: { flex: 1, backgroundColor: COLORS.background },
   scrollContent: { padding: SPACING.lg - 4, paddingBottom: SPACING.xl + 28 },
   contenidoAncho: { width: '100%', maxWidth: 1100, alignSelf: 'center', paddingHorizontal: 32, paddingTop: 28 },

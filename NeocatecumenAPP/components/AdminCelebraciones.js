@@ -10,6 +10,7 @@ import { useComunidad } from '../context/ComunidadContext';
 import { textoFecha, textoHora, separar, fechaPorDefecto } from '../utils/eventos';
 import { avisar, confirmar } from '../utils/dialogos';
 import CampoFechaWeb from './CampoFechaWeb';
+import { compartirEnWhatsApp, textoEncuentro } from '../utils/compartirWhatsApp';
 import { COLORS } from '../theme/colors';
 import { SPACING, RADIUS, FONT, SOMBRA_TARJETA } from '../theme/layout';
 
@@ -84,7 +85,8 @@ function CampoFechaHora({ valor, onCambio }) {
 }
 
 export default function AdminCelebraciones() {
-  const { comunidadId } = useComunidad();
+  const { comunidadId, comunidad } = useComunidad();
+  const compartir = (c) => compartirEnWhatsApp(textoEncuentro(c, comunidad?.nombre));
   const [celebraciones, setCelebraciones] = useState([]);
   const [cargando, setCargando] = useState(true);
 
@@ -132,18 +134,30 @@ export default function AdminCelebraciones() {
     }
     setPublicando(true);
     try {
-      await setDoc(doc(db, 'comunidades', comunidadId, 'celebraciones', generarId()), {
+      const datos = {
         titulo: titulo.trim(),
         lugar: lugar.trim(),
         ...datosDeFecha(fechaHora),
+      };
+      await setDoc(doc(db, 'comunidades', comunidadId, 'celebraciones', generarId()), {
+        ...datos,
         creadoEn: new Date().toISOString(),
       });
       setTitulo('');
       setLugar('');
       setFechaHora(fechaPorDefecto());
       await cargar();
-      enviarNotificacionComunidad(comunidadId, 'Nueva celebración', 'Hay una nueva celebración en tu comunidad. Ábrela para ver los detalles.');
-      avisar('¡Publicado!', 'La celebración ya está visible para tu comunidad.');
+      enviarNotificacionComunidad(
+        comunidadId,
+        'Nuevo encuentro',
+        `${datos.titulo} · ${datos.fecha}${datos.hora ? ` · ${datos.hora}` : ''}`
+      );
+      const enviar = await confirmar(
+        '¡Publicado!',
+        'El encuentro ya está visible en la app. ¿Quieres compartirlo también en el grupo de WhatsApp?',
+        'Compartir en WhatsApp'
+      );
+      if (enviar) compartir(datos);
     } catch (error) {
       avisar('Error al publicar', error.message);
     } finally {
@@ -244,6 +258,9 @@ export default function AdminCelebraciones() {
               <Text style={styles.aviso}>Sin fecha exacta: edítala para que se oculte sola.</Text>
             ) : null}
           </View>
+          <TouchableOpacity onPress={() => compartir(c)} style={styles.botonIcono} accessibilityLabel="Compartir en WhatsApp">
+            <Ionicons name="logo-whatsapp" size={19} color="#25D366" />
+          </TouchableOpacity>
           <TouchableOpacity onPress={() => iniciarEdicion(c)} style={styles.botonIcono}>
             <Ionicons name="pencil-outline" size={18} color={COLORS.primary} />
           </TouchableOpacity>

@@ -236,6 +236,35 @@ export const ORACIONES = [
   },
   { id: 'letania', grupo: 'maria', titulo: 'Letanía de la Virgen', icono: 'list-outline', partes: PARTES_LETANIA },
 
+  // Perdón y misericordia
+  {
+    id: 'yoconfieso',
+    grupo: 'perdon',
+    titulo: 'Yo confieso',
+    icono: 'person-outline',
+    partes: [
+      p('Yo confieso ante Dios todopoderoso y ante ustedes, hermanos, que he pecado mucho de pensamiento, palabra, obra y omisión. Por mi culpa, por mi culpa, por mi gran culpa. Por eso ruego a santa María, siempre Virgen, a los ángeles, a los santos y a ustedes, hermanos, que intercedan por mí ante Dios, nuestro Señor. Amén.'),
+    ],
+  },
+  {
+    id: 'actocontricion',
+    grupo: 'perdon',
+    titulo: 'Acto de contrición',
+    icono: 'water-outline',
+    partes: [
+      nota('Se reza antes o durante la confesión, y también cada noche al examinar el día.'),
+      p('Señor mío Jesucristo, Dios y Hombre verdadero, Creador, Padre y Redentor mío; por ser Tú quien eres, Bondad infinita, y porque te amo sobre todas las cosas, me pesa de todo corazón haberte ofendido; también me pesa porque puedes castigarme con las penas del infierno. Ayudado de tu divina gracia, propongo firmemente nunca más pecar, confesarme y cumplir la penitencia que me fuere impuesta. Amén.'),
+    ],
+  },
+  {
+    id: 'coronilla',
+    grupo: 'perdon',
+    titulo: 'Coronilla de la Divina Misericordia',
+    icono: 'heart-circle-outline',
+    guiado: 'coronilla', // se abre guiada paso a paso, como el Rosario
+    partes: [],
+  },
+
   // Otras
   {
     id: 'venespiritu',
@@ -273,6 +302,7 @@ export const ORACIONES = [
 export const GRUPOS = [
   { id: 'basicas', titulo: 'Oraciones básicas' },
   { id: 'maria', titulo: 'A la Virgen María' },
+  { id: 'perdon', titulo: 'Perdón y misericordia' },
   { id: 'otras', titulo: 'Otras oraciones' },
 ];
 
@@ -387,4 +417,58 @@ export function pasosRosario(clave) {
   };
 
   return [inicio, ...misterios, salve, letania, final];
+}
+
+// ---------- Coronilla de la Divina Misericordia ----------
+const TEXTO_PADRE_ETERNO =
+  'Padre Eterno, te ofrezco el Cuerpo y la Sangre, el Alma y la Divinidad de tu amadísimo Hijo, nuestro Señor Jesucristo, como propiciación de nuestros pecados y los del mundo entero.';
+const TEXTO_POR_SU_PASION = 'Por su dolorosa Pasión, ten misericordia de nosotros y del mundo entero.';
+const TEXTO_SANTO_DIOS = 'Santo Dios, Santo Fuerte, Santo Inmortal, ten piedad de nosotros y del mundo entero.';
+
+export const COMO_REZAR_CORONILLA = [
+  'Se reza con un rosario común. Es tradición rezarla a las 3 de la tarde, la hora de la muerte de Jesús.',
+  'Al inicio: Señal de la Cruz, Padre Nuestro, Ave María y Credo.',
+  'En cada una de las cinco decenas: en la cuenta grande, "Padre Eterno…"; en las diez cuentas pequeñas, "Por su dolorosa Pasión…".',
+  'Al final, tres veces: "Santo Dios, Santo Fuerte, Santo Inmortal…", y se termina con "Jesús, en ti confío".',
+];
+
+const ORDINALES_F = ['Primera', 'Segunda', 'Tercera', 'Cuarta', 'Quinta'];
+
+export function pasosCoronilla() {
+  const inicio = {
+    titulo: 'Inicio',
+    subtitulo: 'Coronilla de la Divina Misericordia',
+    partes: [
+      nota(COMO_REZAR_CORONILLA[0]),
+      sub('Señal de la Cruz'),
+      p('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.'),
+      sub('Padre Nuestro'),
+      p(TEXTO_PADRE_NUESTRO),
+      sub('Ave María'),
+      p(TEXTO_AVE_MARIA),
+      sub('Credo'),
+      p(TEXTO_CREDO_APOSTOLICO),
+    ],
+  };
+  const decenas = ORDINALES_F.map((o) => ({
+    titulo: `${o} decena`,
+    subtitulo: 'Por su dolorosa Pasión',
+    partes: [
+      sub('En la cuenta grande'),
+      p(TEXTO_PADRE_ETERNO),
+      sub('En las diez cuentas pequeñas'),
+      p(TEXTO_POR_SU_PASION),
+    ],
+    cuentas: 10,
+    nombreCuenta: 'Por su dolorosa Pasión',
+  }));
+  const final = {
+    titulo: 'Final',
+    subtitulo: 'Tres veces',
+    partes: [p(TEXTO_SANTO_DIOS)],
+    cuentas: 3,
+    nombreCuenta: 'Santo Dios',
+    despues: [sub('Para terminar'), p('Jesús, en ti confío.'), p('En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén.')],
+  };
+  return [inicio, ...decenas, final];
 }

@@ -1,46 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet, Linking, Alert, ActivityIndicator } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import Text from './TextoEscalable';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { getLocales } from 'expo-localization';
-import { informacionLiturgica, urlSantoDelDia } from '../utils/liturgia';
-import { obtenerSanto, claveFecha } from '../utils/evangelio';
-import { SANTOS_POR_PAIS } from '../utils/santosPais';
+import { informacionLiturgica } from '../utils/liturgia';
 import EvangelioDia from './EvangelioDia';
 import { COLORS } from '../theme/colors';
 import { SPACING, RADIUS, FONT } from '../theme/layout';
 
-// El país sale de la región configurada en el teléfono (Ajustes → Idioma y región).
-// No pide permisos ni usa la ubicación.
-const regionValida = (r) => (typeof r === 'string' && /^[A-Za-z]{2}$/.test(r) ? r.toUpperCase() : null);
-
-function detectarPais() {
-  try {
-    for (const l of getLocales()) {
-      const region = regionValida(l.regionCode);
-      if (region) return region;
-    }
-  } catch (error) {
-    // seguimos con el respaldo
-  }
-  try {
-    const locale = Intl.DateTimeFormat().resolvedOptions().locale;
-    const region = regionValida(locale.split('-').pop());
-    if (region) return region;
-  } catch (error) {
-    // sin respaldo disponible
-  }
-  return null;
-}
-
 export default function LiturgiaHoy() {
   const navigation = useNavigation();
   const [hoy, setHoy] = useState(new Date());
-  const [codigoPais] = useState(() => detectarPais());
-  const [santo, setSanto] = useState(null);
-  const [cargandoSanto, setCargandoSanto] = useState(true);
-  const claveHoy = claveFecha(hoy);
 
   // Actualiza la fecha cada vez que entras a la pestaña
   useFocusEffect(
@@ -49,37 +19,7 @@ export default function LiturgiaHoy() {
     }, [])
   );
 
-  // Pre-búsqueda del santo del día al abrir la app
-  useEffect(() => {
-    let activo = true;
-    setCargandoSanto(true);
-    obtenerSanto(hoy)
-      .then((nombre) => {
-        if (activo) setSanto(nombre);
-      })
-      .catch((error) => {
-        console.log('No se pudo cargar el santo del día:', error?.message);
-        if (activo) setSanto(null);
-      })
-      .finally(() => {
-        if (activo) setCargandoSanto(false);
-      });
-    return () => {
-      activo = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [claveHoy]);
-
   const info = informacionLiturgica(hoy);
-  const datosPais = codigoPais ? SANTOS_POR_PAIS[codigoPais] : null;
-
-  const abrir = async (url) => {
-    try {
-      await Linking.openURL(url);
-    } catch (error) {
-      Alert.alert('No se pudo abrir el enlace', 'Revisa tu conexión e inténtalo de nuevo.');
-    }
-  };
 
   return (
     <ScrollView contentContainerStyle={styles.contenido}>
@@ -114,59 +54,7 @@ export default function LiturgiaHoy() {
       {/* ---------- Evangelio del día ---------- */}
       <EvangelioDia fecha={hoy} />
 
-      {/* ---------- Santo del día ---------- */}
-      <View style={styles.card}>
-        <View style={styles.encabezado}>
-          <Ionicons name="sparkles" size={22} color={COLORS.accent} />
-          <Text style={styles.cardTitulo}>Santo del día</Text>
-        </View>
-        <Text style={styles.lineaSuave}>Hoy, {info.fechaCorta}</Text>
-
-        {cargandoSanto && <ActivityIndicator color={COLORS.accent} style={{ marginBottom: SPACING.sm }} />}
-
-        {!cargandoSanto && santo ? (
-          <Text style={styles.santoDia} numberOfLines={4}>
-            {santo}
-          </Text>
-        ) : null}
-
-        <TouchableOpacity
-          style={styles.botonSecundario}
-          onPress={() => abrir(urlSantoDelDia(info.fechaCorta, santo))}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="open-outline" size={20} color={COLORS.primary} />
-          <Text style={styles.botonSecundarioTexto}>
-            {santo ? 'Ver más sobre este santo' : 'Ver el santo de hoy'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* ---------- Santo de tu país ---------- */}
-      <View style={styles.card}>
-        <View style={styles.encabezado}>
-          <Ionicons name="flag" size={22} color={COLORS.primary} />
-          <Text style={styles.cardTitulo}>Santo de tu país</Text>
-        </View>
-
-        {datosPais ? (
-          <>
-            <Text style={styles.lineaSuave}>{datosPais.pais}</Text>
-            {datosPais.santos.map((s) => (
-              <View key={s.nombre} style={styles.santoPais}>
-                <Text style={styles.santoNombre}>{s.nombre}</Text>
-                <Text style={styles.lineaSuave}>Su fiesta: {s.fiesta}</Text>
-              </View>
-            ))}
-          </>
-        ) : (
-          <Text style={styles.lineaSuave}>
-            {codigoPais
-              ? `Todavía no tenemos los patronos de tu país (${codigoPais}) en la lista.`
-              : 'No pudimos saber tu país. Revisa la región en los ajustes de tu teléfono.'}
-          </Text>
-        )}
-      </View>
+      {/* El Santo del día y el de tu país ahora están en Liturgia */}
     </ScrollView>
   );
 }
