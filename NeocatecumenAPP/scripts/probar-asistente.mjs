@@ -1,7 +1,10 @@
 // Prueba el Asistente Católico desde la terminal del Codespace, sin abrir la app.
 // Uso:  node scripts/probar-asistente.mjs
 //       node scripts/probar-asistente.mjs "tu pregunta aquí"
-// Lee la clave de EXPO_PUBLIC_GEMINI_API_KEY en el archivo .env del proyecto.
+// Lee una clave de prueba de GEMINI_API_KEY_PRUEBAS en el archivo .env del proyecto.
+// Esa clave es solo para esta prueba en la terminal: la app ya NO usa clave
+// (habla con Gemini a través de Firebase AI Logic). No le pongas el prefijo EXPO_PUBLIC_,
+// porque Expo copia dentro de la app todo lo que empieza así.
 
 import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,9 +21,9 @@ if (existsSync(rutaEnv)) {
     if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
   }
 }
-const clave = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
+const clave = process.env.GEMINI_API_KEY_PRUEBAS;
 if (!clave || clave.includes('PEGA_AQUI')) {
-  console.error('\n❌ Falta la clave. Abre el archivo .env y pega tu clave en EXPO_PUBLIC_GEMINI_API_KEY.\n');
+  console.error('\n❌ Falta la clave. Abre el archivo .env y pega una clave de prueba en GEMINI_API_KEY_PRUEBAS.\n');
   process.exit(1);
 }
 
@@ -29,10 +32,41 @@ const temp = mkdtempSync(join(tmpdir(), 'asistente-'));
 const origen = join(raiz, 'utils', 'asistente');
 writeFileSync(join(temp, 'instrucciones.mjs'), readFileSync(join(origen, 'instrucciones.js'), 'utf8'));
 writeFileSync(
-  join(temp, 'gemini.mjs'),
-  readFileSync(join(origen, 'gemini.js'), 'utf8').replace("'./instrucciones.js'", "'./instrucciones.mjs'")
+  join(temp, 'nucleo.mjs'),
+  readFileSync(join(origen, 'nucleo.js'), 'utf8').replace("'./instrucciones.js'", "'./instrucciones.mjs'")
 );
-const { preguntarAlAsistente, MODELOS } = await import(pathToFileURL(join(temp, 'gemini.mjs')).href);
+const { preguntarAlAsistente, MODELOS } = await import(pathToFileURL(join(temp, 'nucleo.mjs')).href);
+
+// Conexión directa con la API de Gemini, solo para esta prueba en la terminal.
+async function llamarDirecto(modelo, { systemInstruction, contents, generationConfig }, limiteMs) {
+  const controlador = new AbortController();
+  const temporizador = setTimeout(() => controlador.abort(), limiteMs);
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': clave },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents,
+        ...(generationConfig ? { generationConfig } : {}),
+      }),
+      signal: controlador.signal,
+    });
+    const datos = await r.json().catch(() => ({}));
+    const partes = datos?.candidates?.[0]?.content?.parts || [];
+    const texto = datos?.promptFeedback?.blockReason
+      ? null
+      : partes.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('').trim() || null;
+    return { estado: r.status, texto, mensaje: datos?.error?.message || '' };
+  } catch (e) {
+    if (e?.name === 'AbortError') return { estado: 'timeout', texto: null, mensaje: 'timeout' };
+    const sinRed = new Error(String(e));
+    sinRed.sinConexion = true;
+    throw sinRed;
+  } finally {
+    clearTimeout(temporizador);
+  }
+}
 
 // 3. Preguntas de prueba
 const PRUEBAS = [
@@ -56,7 +90,7 @@ for (const { tipo, pregunta } of lista) {
   console.log(`❓ ${pregunta}\n`);
   try {
     const inicio = Date.now();
-    const respuesta = await preguntarAlAsistente([{ rol: 'usuario', texto: pregunta }], { claveApi: clave });
+    const respuesta = await preguntarAlAsistente([{ rol: 'usuario', texto: pregunta }], { llamar: llamarDirecto });
     console.log(respuesta);
     console.log(`\n⏱  ${((Date.now() - inicio) / 1000).toFixed(1)} s`);
   } catch (e) {
