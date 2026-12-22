@@ -97,6 +97,7 @@ export async function preguntarAlAsistente(historial, { llamar } = {}) {
 
   let huboLimite = false;
   let huboDemora = false;
+  let huboFalloRed = false;
   let ultimoDetalle = '';
   const inicio = Date.now();
 
@@ -115,14 +116,24 @@ export async function preguntarAlAsistente(historial, { llamar } = {}) {
       }
     } catch (e) {
       if (e?.sinConexion) {
-        throw new ErrorAsistente(
-          'No hay conexión a internet o el servicio no responde. Inténtalo más tarde.',
-          String(e?.message || e)
-        );
+        // Señal débil o cambio de Wi-Fi a datos: esperar un momento y reintentar
+        // una vez con el mismo modelo; si vuelve a fallar, probar el siguiente.
+        huboFalloRed = true;
+        ultimoDetalle = `${modelo}: ${String(e?.message || e)}`;
+        await new Promise((r) => setTimeout(r, 1500));
+        const restante2 = TIEMPO_TOTAL_MS - (Date.now() - inicio);
+        if (restante2 < 5000) break;
+        try {
+          resultado = await llamar(modelo, cuerpo, Math.min(TIEMPO_LIMITE_MS, restante2));
+        } catch (e2) {
+          ultimoDetalle = `${modelo}: ${String(e2?.message || e2)}`;
+          continue;
+        }
+      } else {
+        // Error inesperado de la conexión: anotarlo y probar el siguiente modelo.
+        ultimoDetalle = `${modelo}: ${String(e?.message || e)}`;
+        continue;
       }
-      // Error inesperado de la conexión: anotarlo y probar el siguiente modelo.
-      ultimoDetalle = `${modelo}: ${String(e?.message || e)}`;
-      continue;
     }
 
     const { estado, texto, mensaje } = resultado;
@@ -158,6 +169,12 @@ export async function preguntarAlAsistente(historial, { llamar } = {}) {
     if (typeof estado === 'number' && estado >= 500) continue; // error temporal de Google
   }
 
+  if (huboFalloRed && !huboLimite && !huboDemora) {
+    throw new ErrorAsistente(
+      'No hay conexión a internet o el servicio no responde. Revisa tu señal e inténtalo de nuevo.',
+      ultimoDetalle
+    );
+  }
   if (huboDemora && !huboLimite) {
     throw new ErrorAsistente('La respuesta tardó demasiado. Inténtalo de nuevo.', ultimoDetalle);
   }
