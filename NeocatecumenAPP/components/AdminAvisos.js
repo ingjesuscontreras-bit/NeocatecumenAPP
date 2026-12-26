@@ -19,7 +19,7 @@ function generarId() {
   return `a_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-const valorNuevo = () => ({ titulo: '', mensaje: '', enlace: '', auto: true, fecha: diasDesdeHoy(7) });
+const valorNuevo = () => ({ titulo: '', mensaje: '', enlace: '', lugar: '', auto: true, fecha: diasDesdeHoy(7) });
 
 // Selector de solo fecha (Android abre una ventanita; iPhone muestra uno compacto)
 function CampoFecha({ valor, onCambio }) {
@@ -102,6 +102,15 @@ function FormAviso({ valor, onChange, borde }) {
         keyboardType="url"
       />
 
+      <Text style={styles.label}>Lugar (opcional): dirección o enlace de Google Maps</Text>
+      <TextInput
+        style={estiloInput}
+        value={valor.lugar}
+        onChangeText={poner('lugar')}
+        placeholder="Ej: Casa de los Pérez, Calle 5 #12"
+        placeholderTextColor={COLORS.textMuted}
+      />
+
       <View style={styles.filaSwitch}>
         <Text style={[styles.label, { flex: 1, marginTop: 0 }]}>Ocultar automáticamente</Text>
         <Switch
@@ -146,7 +155,7 @@ function construirDatos(v) {
     fin.setHours(23, 59, 59, 0); // se ve durante todo el día elegido
     ocultarEn = fin.toISOString();
   }
-  return { titulo: v.titulo.trim(), mensaje: v.mensaje.trim(), enlace, ocultarEn };
+  return { titulo: v.titulo.trim(), mensaje: v.mensaje.trim(), enlace, lugar: (v.lugar || '').trim(), ocultarEn };
 }
 
 export default function AdminAvisos() {
@@ -210,6 +219,7 @@ export default function AdminAvisos() {
       titulo: a.titulo || '',
       mensaje: a.mensaje || '',
       enlace: a.enlace || '',
+      lugar: a.lugar || '',
       auto: !!a.ocultarEn,
       fecha: a.ocultarEn ? new Date(a.ocultarEn) : diasDesdeHoy(7),
     });

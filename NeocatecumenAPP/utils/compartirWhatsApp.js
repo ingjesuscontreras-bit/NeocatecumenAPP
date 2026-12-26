@@ -11,6 +11,7 @@ const PIE = '\n\n_Más detalles en NeocatecumenAPP._';
 export function textoAviso(aviso, nombreComunidad) {
   const partes = [`📢 *Aviso${nombreComunidad ? ` – ${nombreComunidad}` : ''}*`, `*${aviso.titulo}*`];
   if (aviso.mensaje) partes.push(aviso.mensaje);
+  if (aviso.lugar) partes.push(`📍 ${aviso.lugar}`);
   if (aviso.enlace) partes.push(`🔗 ${aviso.enlace}`);
   return partes.join('\n') + PIE;
 }

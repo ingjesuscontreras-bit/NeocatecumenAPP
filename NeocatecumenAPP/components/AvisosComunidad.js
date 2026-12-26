@@ -8,6 +8,7 @@ import { db } from '../firebase/config';
 import { useComunidad } from '../context/ComunidadContext';
 import { vigentes } from '../utils/avisos';
 import { textoFecha } from '../utils/eventos';
+import BotonComoLlegar from './BotonComoLlegar';
 import { COLORS } from '../theme/colors';
 import { SPACING, RADIUS, FONT, SOMBRA_TARJETA } from '../theme/layout';
 
@@ -54,6 +55,12 @@ export default function AvisosComunidad({ refresco = 0 }) {
           <Text style={styles.cardTexto} numberOfLines={3}>
             {a.mensaje}
           </Text>
+          {a.lugar ? (
+            <>
+              {!/^https?:\/\//i.test(a.lugar) ? <Text style={styles.cardTexto}>📍 {a.lugar}</Text> : null}
+              <BotonComoLlegar lugar={a.lugar} />
+            </>
+          ) : null}
           <View style={styles.pista}>
             <Ionicons name="expand-outline" size={18} color={COLORS.accent} />
             <Text style={styles.pistaTexto}>Toca para leerlo completo</Text>
@@ -84,6 +91,13 @@ export default function AvisosComunidad({ refresco = 0 }) {
 
             <ScrollView contentContainerStyle={styles.hojaContenido}>
               <Text style={styles.hojaTexto}>{abierto?.mensaje}</Text>
+
+              {abierto?.lugar ? (
+                <>
+                  {!/^https?:\/\//i.test(abierto.lugar) ? <Text style={styles.hojaTexto}>📍 {abierto.lugar}</Text> : null}
+                  <BotonComoLlegar lugar={abierto.lugar} />
+                </>
+              ) : null}
 
               {abierto?.enlace ? (
                 <TouchableOpacity style={styles.botonEnlace} onPress={() => abrirEnlace(abierto.enlace)}>
