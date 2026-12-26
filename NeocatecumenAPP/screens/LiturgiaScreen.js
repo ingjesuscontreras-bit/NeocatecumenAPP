@@ -7,6 +7,7 @@ import LecturasDiaScreen, { textoDia } from './LecturasDiaScreen';
 import CalendarioModal from '../components/CalendarioModal';
 import SantoDelDia from '../components/SantoDelDia';
 import { dentroDeRango } from '../utils/lecturas';
+import { RECURSOS_FIJOS, obtenerRecursosGlobales } from '../utils/recursosFijos';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { collection, getDocs } from 'firebase/firestore';
@@ -73,6 +74,7 @@ export default function LiturgiaScreen() {
   const ancha = usePantallaAncha();
   const [hoy, setHoy] = useState(new Date());
   const [recursos, setRecursos] = useState([]);
+  const [globales, setGlobales] = useState(RECURSOS_FIJOS); // documentos para todas las comunidades
   const [cargando, setCargando] = useState(true);
   const [mostrarAsistente, setMostrarAsistente] = useState(false);
   const [mostrarOraciones, setMostrarOraciones] = useState(false);
@@ -92,6 +94,7 @@ export default function LiturgiaScreen() {
   const cargar = useCallback(async () => {
     if (!comunidadId) return;
     try {
+      obtenerRecursosGlobales().then(setGlobales);
       const snap = await getDocs(collection(db, 'comunidades', comunidadId, 'recursos'));
       const lista = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       lista.sort((a, b) => (a.creadoEn || '').localeCompare(b.creadoEn || ''));
@@ -182,8 +185,12 @@ export default function LiturgiaScreen() {
         </View>
         <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
       </TouchableOpacity>
+      {/* Documentos fijos: los ven todas las comunidades */}
+      {globales.map((r) => (
+        <Fila key={r.url} icono="document-text-outline" texto={r.titulo} onPress={() => abrirEnlace(r.url)} />
+      ))}
       {cargando && <ActivityIndicator color={COLORS.primary} />}
-      {!cargando && recursos.length === 0 && (
+      {!cargando && recursos.length === 0 && globales.length === 0 && (
         <View style={styles.cardVacia}>
           <Ionicons name="link-outline" size={26} color={COLORS.textMuted} />
           <Text style={styles.vaciaTexto}>
