@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, ScrollView } from 'react-native';
+import { View, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, ScrollView } from 'react-native';
+import { avisar } from '../utils/dialogos'; // Alert de React Native no se ve en la web
 import Text from '../components/TextoEscalable';
 import { Ionicons } from '@expo/vector-icons';
 import { useComunidad } from '../context/ComunidadContext';
@@ -16,19 +17,19 @@ export default function AdminAccesoScreen({ onVolver }) {
 
   const handleEnviar = async () => {
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Faltan datos', 'Completa correo y contraseña.');
+      avisar('Faltan datos', 'Completa correo y contraseña.');
       return;
     }
     setCargando(true);
     try {
       if (modoCrear) {
         if (!nombreComunidad.trim()) {
-          Alert.alert('Falta el nombre', 'Escribe el nombre de tu comunidad.');
+          avisar('Falta el nombre', 'Escribe el nombre de tu comunidad.');
           setCargando(false);
           return;
         }
         const codigo = await crearComunidad(nombreComunidad.trim(), email.trim(), password);
-        Alert.alert(
+        avisar(
           '¡Comunidad creada!',
           `Tu código de acceso es:\n\n${codigo}\n\nCompártelo con los hermanos de tu comunidad.`
         );
@@ -36,7 +37,7 @@ export default function AdminAccesoScreen({ onVolver }) {
         await loginAdmin(email.trim(), password);
       }
     } catch (error) {
-      Alert.alert('Ocurrió un error', traducirError(error.code));
+      avisar('Ocurrió un error', traducirError(error.code));
     } finally {
       setCargando(false);
     }
@@ -44,12 +45,12 @@ export default function AdminAccesoScreen({ onVolver }) {
 
   const handleRecuperarContrasena = () => {
     if (!email.trim()) {
-      Alert.alert('Falta tu correo', 'Escribe tu correo arriba primero.');
+      avisar('Falta tu correo', 'Escribe tu correo arriba primero.');
       return;
     }
     recuperarContrasena(email.trim())
-      .then(() => Alert.alert('Correo enviado', 'Revisa tu bandeja de entrada para restablecer tu contraseña.'))
-      .catch(() => Alert.alert('Error', 'No se pudo enviar el correo. Verifica que esté bien escrito.'));
+      .then(() => avisar('Correo enviado', 'Revisa tu bandeja de entrada para restablecer tu contraseña.'))
+      .catch(() => avisar('Error', 'No se pudo enviar el correo. Verifica que esté bien escrito.'));
   };
 
   return (
