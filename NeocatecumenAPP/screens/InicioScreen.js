@@ -9,6 +9,7 @@ import { db } from '../firebase/config';
 import { useComunidad } from '../context/ComunidadContext';
 import LiturgiaHoy from '../components/LiturgiaHoy';
 import AvisosComunidad from '../components/AvisosComunidad';
+import BotonComoLlegar from '../components/BotonComoLlegar';
 import { ordenarProximas } from '../utils/eventos';
 import { usePantallaAncha } from '../utils/pantallaAncha';
 import { COLORS } from '../theme/colors';
@@ -99,7 +100,8 @@ export default function InicioScreen() {
             📅 {c.fecha}
             {c.hora ? `  ·  🕗 ${c.hora}` : ''}
           </Text>
-          {c.lugar ? <Text style={styles.cardEventoDetalle}>📍 {c.lugar}</Text> : null}
+          {c.lugar && !/^https?:\/\//i.test(c.lugar) ? <Text style={styles.cardEventoDetalle}>📍 {c.lugar}</Text> : null}
+          <BotonComoLlegar lugar={c.lugar} />
         </View>
       ))}
     </>

@@ -291,12 +291,12 @@ export default function AdminCelebraciones() {
       <Text style={styles.label}>Fecha y hora</Text>
       <CampoFechaHora valor={fechaHora} onCambio={setFechaHora} />
 
-      <Text style={styles.label}>Lugar</Text>
+      <Text style={styles.label}>Lugar (dirección o enlace de Google Maps)</Text>
       <TextInput
         style={styles.input}
         value={lugar}
         onChangeText={setLugar}
-        placeholder="Ej: Salón Parroquial"
+        placeholder="Dirección o enlace de Google Maps"
         placeholderTextColor={COLORS.textMuted}
       />
 
