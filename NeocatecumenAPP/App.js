@@ -18,6 +18,7 @@ import NoticiasScreen from './screens/NoticiasScreen';
 import LiturgiaScreen from './screens/LiturgiaScreen';
 import AdminScreen from './screens/AdminScreen';
 import MenuLateral from './components/MenuLateral';
+import AvisoNuevoNombre from './components/AvisoNuevoNombre';
 import { usePantallaAncha } from './utils/pantallaAncha';
 
 const Tab = createBottomTabNavigator();
@@ -148,6 +149,7 @@ export default function App() {
         <NavigationContainer>
           <StatusBar style="dark" />
           <Portero />
+          <AvisoNuevoNombre />
         </NavigationContainer>
       </ComunidadProvider>
     </TamanoLetraProvider>
