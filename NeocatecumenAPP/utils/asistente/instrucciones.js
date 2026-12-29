@@ -1,4 +1,4 @@
-// Instrucciones de sistema del Asistente Católico de NeocatecumenAPP.
+// Instrucciones de sistema del Asistente Católico de Sinodía.
 // El modelo las recibe en cada consulta; los hermanos no las ven.
 // Si quieres ajustar el comportamiento del asistente, edita SOLO este texto.
 

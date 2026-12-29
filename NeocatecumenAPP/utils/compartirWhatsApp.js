@@ -6,7 +6,7 @@
 import { Linking, Platform } from 'react-native';
 import { avisar } from './dialogos';
 
-const PIE = '\n\n_Más detalles en NeocatecumenAPP._';
+const PIE = '\n\n_Más detalles en la app Sinodía._';
 
 export function textoAviso(aviso, nombreComunidad) {
   const partes = [`📢 *Aviso${nombreComunidad ? ` – ${nombreComunidad}` : ''}*`, `*${aviso.titulo}*`];

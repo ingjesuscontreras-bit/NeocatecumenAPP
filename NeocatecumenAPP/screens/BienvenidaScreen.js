@@ -8,7 +8,7 @@ import { SPACING, RADIUS, FONT, SOMBRA_TARJETA } from '../theme/layout';
 export default function BienvenidaScreen({ onElegirAdmin, onElegirMiembro }) {
   return (
     <View style={styles.container}>
-      <Text style={styles.titulo}>🙏 NeocatecumenAPP</Text>
+      <Text style={styles.titulo}>🙏 Sinodía</Text>
       <Text style={styles.subtitulo}>¿Cómo quieres entrar?</Text>
 
       <TouchableOpacity style={styles.opcion} onPress={onElegirMiembro} activeOpacity={0.8}>

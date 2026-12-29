@@ -23,7 +23,7 @@ export default function MenuLateral({ state, descriptors, navigation }) {
         <View style={styles.logo}>
           <TextoRN style={styles.logoTexto}>✝️</TextoRN>
         </View>
-        <Text style={styles.nombreApp}>NeocatecumenAPP</Text>
+        <Text style={styles.nombreApp}>Sinodía</Text>
         {comunidad?.nombre ? (
           <Text style={styles.nombreComunidad} numberOfLines={2}>
             {comunidad.nombre}
