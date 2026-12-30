@@ -2,11 +2,14 @@
  * screens/OracionesScreen.js
  * Oraciones de la Iglesia dentro de la app, y el Santo Rosario guiado
  * paso a paso (con contador de Ave María).
- * Se abre desde Liturgia → Oraciones. "onVolver" regresa a Liturgia.
+ * Es la pestaña "Oraciones" (enPestana): en la lista no hay flecha de volver.
+ * "extra" se dibuja al final de la lista (Asistente y Recursos).
+ * Incluye la sección Ritos (guías en estilo de libro litúrgico).
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet, BackHandler } from 'react-native';
+import { View, TouchableOpacity, ScrollView, StyleSheet, BackHandler, Linking, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import Text from '../components/TextoEscalable';
 import { usePantallaAncha } from '../utils/pantallaAncha';
 import { COLORS } from '../theme/colors';
@@ -22,6 +25,10 @@ import {
   pasosCoronilla,
   COMO_REZAR_ROSARIO,
 } from '../utils/oraciones';
+import { RITOS, ritoPorId } from '../utils/ritos';
+
+// Letra con serifa para los Ritos (Georgia existe en iPhone y en la web)
+const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia, serif' });
 
 const NOMBRE_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -30,14 +37,18 @@ const NOMBRE_DIA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viern
 function Cabecera({ titulo, onAtras }) {
   return (
     <View style={styles.cabecera}>
-      <TouchableOpacity
-        onPress={onAtras}
-        style={styles.botonAtras}
-        accessibilityRole="button"
-        accessibilityLabel="Volver"
-      >
-        <Ionicons name="arrow-back" size={26} color={COLORS.primary} />
-      </TouchableOpacity>
+      {onAtras ? (
+        <TouchableOpacity
+          onPress={onAtras}
+          style={styles.botonAtras}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+        >
+          <Ionicons name="arrow-back" size={26} color={COLORS.primary} />
+        </TouchableOpacity>
+      ) : (
+        <View style={{ width: SPACING.sm }} />
+      )}
       <Text style={styles.cabeceraTitulo} numberOfLines={2}>
         {titulo}
       </Text>
@@ -121,6 +132,81 @@ function Partes({ partes }) {
   });
 }
 
+// Un rito con aspecto de libro litúrgico: títulos en rojo, rúbricas en cursiva roja,
+// fórmulas destacadas y ℣/℟.
+function Rito({ rito }) {
+  return (
+    <>
+      <View style={styles.ritoPortada}>
+        <Text style={styles.ritoTitulo}>{rito.titulo.toUpperCase()}</Text>
+        <Text style={styles.ritoSubtitulo}>{rito.subtitulo}</Text>
+        <View style={styles.ritoLinea} />
+        <Text style={styles.ritoIntro}>{rito.intro}</Text>
+      </View>
+
+      {rito.secciones.map((sec, i) => (
+        <View key={i} style={styles.cardTexto}>
+          <Text style={styles.ritoSeccion}>{sec.titulo.toUpperCase()}</Text>
+          {sec.pasos.map((paso, j) => (
+            <View key={j} style={styles.ritoPaso}>
+              <Text style={styles.ritoPasoNombre}>
+                <Text style={styles.ritoNumero}>{j + 1}. </Text>
+                {paso.n}
+              </Text>
+              <Text style={styles.rubrica}>{paso.r}</Text>
+              {paso.citas ? (
+                <View style={styles.ritoCitas}>
+                  {paso.citas.map((c, k) => (
+                    <Text key={k} style={styles.ritoCita}>
+                      📖 {c}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+              {paso.v ? (
+                <Text style={styles.parrafo}>
+                  <Text style={styles.marca}>℣. </Text>
+                  {paso.v}
+                </Text>
+              ) : null}
+              {paso.rr ? (
+                <Text style={[styles.parrafo, styles.respuesta]}>
+                  <Text style={styles.marca}>℟. </Text>
+                  {paso.rr}
+                </Text>
+              ) : null}
+              {paso.f ? <Text style={styles.formula}>{paso.f}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ))}
+
+      <View style={styles.cardTexto}>
+        <Text style={styles.ritoSeccion}>QUÉ PREPARAR</Text>
+        {rito.preparar.map((t, i) => (
+          <Text key={i} style={styles.parrafo}>
+            • {t}
+          </Text>
+        ))}
+      </View>
+
+      <TouchableOpacity
+        style={styles.botonCatecismo}
+        onPress={() => Linking.openURL(rito.catecismo).catch(() => {})}
+        accessibilityRole="link"
+      >
+        <Ionicons name="book-outline" size={20} color={COLORS.primary} />
+        <Text style={styles.botonCatecismoTexto}>Leer sobre este sacramento en el Catecismo</Text>
+        <Ionicons name="open-outline" size={18} color={COLORS.primary} />
+      </TouchableOpacity>
+
+      <Text style={styles.nota}>
+        Guía para seguir la celebración. El texto oficial completo es el del Ritual aprobado por la Conferencia Episcopal de cada país; el celebrante puede elegir entre varias opciones.
+      </Text>
+    </>
+  );
+}
+
 // Contador de Ave María: se toca cada cuenta (o el botón grande) para avanzar
 function Cuentas({ total, nombre = 'Ave María' }) {
   const [rezadas, setRezadas] = useState(0);
@@ -153,15 +239,17 @@ function Cuentas({ total, nombre = 'Ave María' }) {
 
 // ---------- Pantalla ----------
 
-export default function OracionesScreen({ onVolver }) {
+export default function OracionesScreen({ onVolver, enPestana = false, extra = null }) {
   const ancha = usePantallaAncha();
   // vista: { tipo: 'lista' } | { tipo: 'oracion', id } | { tipo: 'rosarioMenu' }
   //      | { tipo: 'rosario', clave, paso } | { tipo: 'coronilla', paso }
   const [vista, setVista] = useState({ tipo: 'lista' });
+  const enFoco = useIsFocused(); // las pestañas siguen montadas aunque no se vean
   const scrollRef = useRef(null);
 
+  const enLista = vista.tipo === 'lista';
   const atras = () => {
-    if (vista.tipo === 'lista') onVolver?.();
+    if (enLista) onVolver?.();
     else if (vista.tipo === 'rosario') setVista({ tipo: 'rosarioMenu' });
     else setVista({ tipo: 'lista' });
   };
@@ -169,6 +257,9 @@ export default function OracionesScreen({ onVolver }) {
   // Botón físico "atrás" de Android
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!enFoco) return false;
+      // En la pestaña, desde la lista deja que Android haga lo normal
+      if (enPestana && enLista) return false;
       atras();
       return true;
     });
@@ -219,8 +310,28 @@ export default function OracionesScreen({ onVolver }) {
             ))}
           </View>
         ))}
+
+        <Text style={styles.seccion}>Ritos</Text>
+        <Text style={styles.nota}>Cómo se celebra cada sacramento, paso a paso, para seguirlo con fe.</Text>
+        {RITOS.map((rito) => (
+          <Fila
+            key={rito.id}
+            icono={rito.icono}
+            texto={rito.titulo}
+            detalle={rito.subtitulo}
+            onPress={() => setVista({ tipo: 'rito', id: rito.id })}
+          />
+        ))}
+
+        {extra}
       </>
     );
+  }
+
+  if (vista.tipo === 'rito') {
+    const rito = ritoPorId(vista.id);
+    titulo = rito ? rito.titulo : 'Rito';
+    contenido = rito ? <Rito rito={rito} /> : null;
   }
 
   if (vista.tipo === 'oracion') {
@@ -340,11 +451,13 @@ export default function OracionesScreen({ onVolver }) {
   return (
     <View style={styles.container}>
       <View style={[styles.marco, ancha && styles.marcoAncho]}>
-        <Cabecera titulo={titulo} onAtras={atras} />
+        <Cabecera titulo={titulo} onAtras={enPestana && enLista ? null : atras} />
         <ScrollView ref={scrollRef} contentContainerStyle={styles.scrollContent}>
           {contenido}
           <Text style={styles.credito}>
-            Oraciones tradicionales de la Iglesia. El orden del Rosario sigue la guía de la Santa Sede; la Coronilla, la de Santa Faustina.
+            {vista.tipo === 'rito'
+              ? 'Guía preparada por la app según el orden del Ritual Romano.'
+              : 'Oraciones tradicionales de la Iglesia. El orden del Rosario sigue la guía de la Santa Sede; la Coronilla, la de Santa Faustina.'}
           </Text>
         </ScrollView>
       </View>
@@ -482,6 +595,73 @@ const styles = StyleSheet.create({
   botonNavPrincipal: { flex: 1.6, backgroundColor: COLORS.primary },
   botonNavApagado: { opacity: 0.35 },
   botonNavTexto: { fontSize: FONT.texto - 1, fontWeight: '700', color: COLORS.primary, marginHorizontal: 4, flexShrink: 1 },
+
+  ritoPortada: {
+    backgroundColor: '#FBF7EE',
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: '#E6D9B8',
+    padding: SPACING.md + 4,
+    alignItems: 'center',
+    ...SOMBRA_TARJETA,
+  },
+  ritoTitulo: {
+    fontSize: FONT.subtitulo + 2,
+    fontWeight: '800',
+    color: '#B3261E',
+    textAlign: 'center',
+    letterSpacing: 1,
+    fontFamily: SERIF,
+  },
+  ritoSubtitulo: { fontSize: FONT.texto, fontStyle: 'italic', color: '#7A5C2E', marginTop: 4, textAlign: 'center', fontFamily: SERIF },
+  ritoLinea: { width: 80, height: 2, backgroundColor: '#B3261E', marginVertical: SPACING.sm + 2, opacity: 0.7 },
+  ritoIntro: { fontSize: FONT.texto, lineHeight: FONT.texto * 1.5, color: COLORS.text, textAlign: 'center', fontFamily: SERIF },
+  ritoSeccion: {
+    fontSize: FONT.texto,
+    fontWeight: '800',
+    color: '#B3261E',
+    letterSpacing: 0.8,
+    marginBottom: SPACING.sm + 2,
+    fontFamily: SERIF,
+  },
+  ritoPaso: { marginBottom: SPACING.md },
+  ritoPasoNombre: { fontSize: FONT.texto + 1, fontWeight: '800', color: COLORS.text, fontFamily: SERIF, marginBottom: 2 },
+  ritoNumero: { color: '#B3261E' },
+  rubrica: {
+    fontSize: FONT.texto,
+    lineHeight: FONT.texto * 1.5,
+    fontStyle: 'italic',
+    color: '#B3261E',
+    marginBottom: SPACING.xs,
+    fontFamily: SERIF,
+  },
+  formula: {
+    fontSize: FONT.texto + 2,
+    lineHeight: (FONT.texto + 2) * 1.5,
+    fontWeight: '700',
+    color: COLORS.text,
+    fontFamily: SERIF,
+    borderLeftWidth: 3,
+    borderLeftColor: '#B3261E',
+    paddingLeft: SPACING.sm + 2,
+    marginTop: SPACING.xs,
+  },
+  ritoCitas: { marginTop: 2, marginBottom: SPACING.xs },
+  ritoCita: { fontSize: FONT.texto - 1, color: COLORS.textMuted, lineHeight: (FONT.texto - 1) * 1.5 },
+  botonCatecismo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    minHeight: 52,
+    borderRadius: RADIUS.sm + 4,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.card,
+    paddingHorizontal: SPACING.md,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
+  },
+  botonCatecismoTexto: { flex: 1, fontSize: FONT.texto - 1, fontWeight: '700', color: COLORS.primary },
 
   credito: { fontSize: FONT.pequeno - 1, color: COLORS.textMuted, textAlign: 'center', marginTop: SPACING.lg },
 });

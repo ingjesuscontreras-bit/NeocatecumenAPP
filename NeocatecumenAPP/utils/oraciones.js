@@ -265,6 +265,140 @@ export const ORACIONES = [
     partes: [],
   },
 
+  // Eucaristía
+  {
+    id: 'adoracion',
+    grupo: 'eucaristia',
+    titulo: 'Adoración eucarística',
+    icono: 'sunny-outline',
+    partes: [
+      nota('Para rezar ante el Santísimo Sacramento.'),
+      v('Bendito y alabado sea el Santísimo Sacramento del Altar.'),
+      r('Sea por siempre bendito y alabado.'),
+      sub('Oración del Ángel de Fátima'),
+      p('Dios mío, yo creo, adoro, espero y te amo. Te pido perdón por los que no creen, no adoran, no esperan y no te aman.'),
+      sub('Tantum ergo'),
+      p('Tantum ergo Sacramentum\nveneremur cernui:\net antiquum documentum\nnovo cedat ritui:\npraestet fides supplementum\nsensuum defectui.'),
+      p('Genitori, Genitoque\nlaus et iubilatio,\nsalus, honor, virtus quoque\nsit et benedictio:\nprocedenti ab utroque\ncompar sit laudatio. Amen.'),
+    ],
+  },
+  {
+    id: 'adorote',
+    grupo: 'eucaristia',
+    titulo: 'Adoro te devote (latín)',
+    icono: 'musical-notes-outline',
+    partes: [
+      nota('Himno de Santo Tomás de Aquino a la Eucaristía.'),
+      p('Adoro te devote, latens Deitas,\nquae sub his figuris vere latitas:\ntibi se cor meum totum subicit,\nquia te contemplans totum deficit.'),
+      p('Visus, tactus, gustus in te fallitur,\nsed auditu solo tuto creditur;\ncredo quidquid dixit Dei Filius:\nnil hoc verbo Veritatis verius.'),
+      p('In cruce latebat sola Deitas,\nat hic latet simul et humanitas;\nambo tamen credens atque confitens,\npeto quod petivit latro paenitens.'),
+      p('Plagas, sicut Thomas, non intueor;\nDeum tamen meum te confiteor;\nfac me tibi semper magis credere,\nin te spem habere, te diligere.'),
+      p('O memoriale mortis Domini!\npanis vivus, vitam praestans homini!\npraesta meae menti de te vivere\net te illi semper dulce sapere.'),
+      p('Pie pellicane, Iesu Domine,\nme immundum munda tuo sanguine.\nCuius una stilla salvum facere\ntotum mundum quit ab omni scelere.'),
+      p('Iesu, quem velatum nunc aspicio,\noro fiat illud quod tam sitio;\nut te revelata cernens facie,\nvisu sim beatus tuae gloriae. Amen.'),
+    ],
+  },
+  {
+    id: 'laudasion',
+    grupo: 'eucaristia',
+    titulo: 'Lauda Sion (latín)',
+    icono: 'musical-notes-outline',
+    partes: [
+      nota('Secuencia de la solemnidad del Corpus Christi, de Santo Tomás de Aquino.'),
+      p("Lauda Sion Salvatorem,\nlauda ducem et pastorem,\nin hymnis et canticis."),
+      p("Quantum potes, tantum aude:\nquia maior omni laude,\nnec laudare sufficis."),
+      p("Laudis thema specialis,\npanis vivus et vitalis\nhodie proponitur."),
+      p("Quem in sacrae mensa cenae,\nturbae fratrum duodenae\ndatum non ambigitur."),
+      p("Sit laus plena, sit sonora,\nsit iucunda, sit decora\nmentis iubilatio."),
+      p("Dies enim solemnis agitur,\nin qua mensae prima recolitur\nhuius institutio."),
+      p("In hac mensa novi Regis,\nnovum Pascha novae legis,\nphase vetus terminat."),
+      p("Vetustatem novitas,\numbram fugat veritas,\nnoctem lux eliminat."),
+      p("Quod in cena Christus gessit,\nfaciendum hoc expressit\nin sui memoriam."),
+      p("Docti sacris institutis,\npanem, vinum in salutis\nconsecramus hostiam."),
+      p("Dogma datur christianis,\nquod in carnem transit panis,\net vinum in sanguinem."),
+      p("Quod non capis, quod non vides,\nanimosa firmat fides,\npraeter rerum ordinem."),
+      p("Sub diversis speciebus,\nsignis tantum, et non rebus,\nlatent res eximiae."),
+      p("Caro cibus, sanguis potus:\nmanet tamen Christus totus\nsub utraque specie."),
+      p("A sumente non concisus,\nnon confractus, non divisus:\ninteger accipitur."),
+      p("Sumit unus, sumunt mille:\nquantum isti, tantum ille:\nnec sumptus consumitur."),
+      p("Sumunt boni, sumunt mali:\nsorte tamen inaequali,\nvitae vel interitus."),
+      p("Mors est malis, vita bonis:\nvide paris sumptionis\nquam sit dispar exitus."),
+      p("Fracto demum Sacramento,\nne vacilles, sed memento,\ntantum esse sub fragmento,\nquantum toto tegitur."),
+      p("Nulla rei fit scissura:\nsigni tantum fit fractura:\nqua nec status nec statura\nsignati minuitur."),
+      p("Ecce panis angelorum,\nfactus cibus viatorum:\nvere panis filiorum,\nnon mittendus canibus."),
+      p("In figuris praesignatur,\ncum Isaac immolatur:\nagnus paschae deputatur,\ndatur manna patribus."),
+      p("Bone pastor, panis vere,\nIesu, nostri miserere:\ntu nos pasce, nos tuere:\ntu nos bona fac videre\nin terra viventium."),
+      p("Tu, qui cuncta scis et vales:\nqui nos pascis hic mortales:\ntuos ibi commensales,\ncoheredes et sodales\nfac sanctorum civium.\nAmen. Alleluia."),
+    ],
+  },
+  {
+    id: 'comunionespiritual1',
+    grupo: 'eucaristia',
+    titulo: 'Comunión espiritual (1)',
+    icono: 'heart-outline',
+    partes: [
+      nota('Para cuando no se puede comulgar. Atribuida a San Alfonso María de Ligorio.'),
+      p('Creo, Jesús mío, que estás realmente presente en el Santísimo Sacramento del Altar. Te amo sobre todas las cosas y deseo recibirte en mi alma. Pero como ahora no puedo recibirte sacramentalmente, ven al menos espiritualmente a mi corazón. Como si ya te hubiese recibido, te abrazo y me uno del todo a ti. No permitas, Señor, que jamás me separe de ti. Amén.'),
+    ],
+  },
+  {
+    id: 'comunionespiritual2',
+    grupo: 'eucaristia',
+    titulo: 'Comunión espiritual (2)',
+    icono: 'heart-outline',
+    partes: [
+      nota('Oración tradicional, breve.'),
+      p('Yo quisiera, Señor, recibiros con aquella pureza, humildad y devoción con que os recibió vuestra santísima Madre, con el espíritu y fervor de los santos.'),
+    ],
+  },
+  {
+    id: 'almadecristo',
+    grupo: 'eucaristia',
+    titulo: 'Alma de Cristo',
+    icono: 'flame-outline',
+    partes: [
+      p('Alma de Cristo, santifícame.\nCuerpo de Cristo, sálvame.\nSangre de Cristo, embriágame.\nAgua del costado de Cristo, lávame.\nPasión de Cristo, confórtame.\n¡Oh buen Jesús!, óyeme.\nDentro de tus llagas, escóndeme.\nNo permitas que me aparte de ti.\nDel maligno enemigo, defiéndeme.\nEn la hora de mi muerte, llámame.\nY mándame ir a ti,\npara que con tus santos te alabe,\npor los siglos de los siglos. Amén.'),
+    ],
+  },
+
+  // A la Virgen (añadida)
+  {
+    id: 'benditasea',
+    grupo: 'maria',
+    titulo: 'Bendita sea tu pureza',
+    icono: 'flower-outline',
+    partes: [
+      p('Bendita sea tu pureza\ny eternamente lo sea,\npues todo un Dios se recrea\nen tan graciosa belleza.\nA ti, celestial princesa,\nVirgen sagrada María,\nyo te ofrezco en este día\nalma, vida y corazón.\nMírame con compasión,\nno me dejes, Madre mía. Amén.'),
+    ],
+  },
+
+  // Al Espíritu Santo (añadida)
+  {
+    id: 'venicreator',
+    grupo: 'otras',
+    titulo: 'Himno «Veni Creator»',
+    icono: 'flame-outline',
+    partes: [
+      nota('Himno al Espíritu Santo (siglo IX). Primero en latín y después en español.'),
+      sub('En latín'),
+      p('Veni, Creator Spiritus,\nmentes tuorum visita,\nimple superna gratia,\nquae tu creasti pectora.'),
+      p('Qui diceris Paraclitus,\naltissimi donum Dei,\nfons vivus, ignis, caritas,\net spiritalis unctio.'),
+      p('Tu septiformis munere,\ndigitus paternae dexterae,\ntu rite promissum Patris,\nsermone ditans guttura.'),
+      p('Accende lumen sensibus,\ninfunde amorem cordibus,\ninfirma nostri corporis\nvirtute firmans perpeti.'),
+      p('Hostem repellas longius\npacemque dones protinus;\nductore sic te praevio\nvitemus omne noxium.'),
+      p('Per te sciamus da Patrem,\nnoscamus atque Filium;\nteque utriusque Spiritum\ncredamus omni tempore.'),
+      p('Deo Patri sit gloria,\net Filio, qui a mortuis\nsurrexit, ac Paraclito,\nin saeculorum saecula. Amen.'),
+      sub('En español'),
+      p('Ven, Espíritu Creador, visita las almas de los tuyos y llena de la gracia de lo alto los corazones que tú creaste.'),
+      p('Tú, a quien llamamos Consolador, don del Dios altísimo, fuente viva, fuego, amor y unción espiritual.'),
+      p('Tú, que derramas tus siete dones, dedo de la diestra del Padre, promesa del Padre, que pones palabras en nuestros labios.'),
+      p('Enciende tu luz en nuestros sentidos, infunde tu amor en nuestros corazones y fortalece con tu poder la debilidad de nuestro cuerpo.'),
+      p('Aleja de nosotros al enemigo, danos pronto la paz; que, guiados por ti, evitemos todo mal.'),
+      p('Por ti conozcamos al Padre y también al Hijo, y que en ti, Espíritu de ambos, creamos en todo tiempo.'),
+      p('Gloria a Dios Padre, y al Hijo, que resucitó de entre los muertos, y al Espíritu Consolador, por los siglos de los siglos. Amén.'),
+    ],
+  },
+
   // Otras
   {
     id: 'venespiritu',
@@ -303,6 +437,7 @@ export const GRUPOS = [
   { id: 'basicas', titulo: 'Oraciones básicas' },
   { id: 'maria', titulo: 'A la Virgen María' },
   { id: 'perdon', titulo: 'Perdón y misericordia' },
+  { id: 'eucaristia', titulo: 'Eucaristía' },
   { id: 'otras', titulo: 'Otras oraciones' },
 ];
 
