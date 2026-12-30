@@ -8,8 +8,8 @@ import { COLORS } from '../theme/colors';
 const ICONOS = {
   Inicio: { activo: 'home', inactivo: 'home-outline' },
   Comunidad: { activo: 'people', inactivo: 'people-outline' },
-  Noticias: { activo: 'newspaper', inactivo: 'newspaper-outline' },
   Liturgia: { activo: 'book', inactivo: 'book-outline' },
+  Oraciones: { activo: 'heart', inactivo: 'heart-outline' },
   Admin: { activo: 'settings', inactivo: 'settings-outline' },
 };
 

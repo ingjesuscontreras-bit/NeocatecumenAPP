@@ -14,7 +14,6 @@ import UnirseScreen from './screens/UnirseScreen';
 import AdminAccesoScreen from './screens/AdminAccesoScreen';
 import InicioScreen from './screens/InicioScreen';
 import ComunidadScreen from './screens/ComunidadScreen';
-import NoticiasScreen from './screens/NoticiasScreen';
 import LiturgiaScreen from './screens/LiturgiaScreen';
 import AdminScreen from './screens/AdminScreen';
 import MenuLateral from './components/MenuLateral';
@@ -29,8 +28,8 @@ const ELEVAR_BARRA_ANDROID = 10;
 const ICONOS = {
   Inicio: { activo: 'home', inactivo: 'home-outline' },
   Comunidad: { activo: 'people', inactivo: 'people-outline' },
-  Noticias: { activo: 'newspaper', inactivo: 'newspaper-outline' },
   Liturgia: { activo: 'book', inactivo: 'book-outline' },
+  Oraciones: { activo: 'heart', inactivo: 'heart-outline' },
   Admin: { activo: 'settings', inactivo: 'settings-outline' },
 };
 
@@ -47,11 +46,12 @@ function conEspacioSeguro(ComponentePantalla) {
 
 const InicioConEspacio = conEspacioSeguro(InicioScreen);
 const ComunidadConEspacio = conEspacioSeguro(ComunidadScreen);
-const NoticiasConEspacio = conEspacioSeguro(NoticiasScreen);
 const LiturgiaConEspacio = conEspacioSeguro(LiturgiaScreen);
+const OracionesConEspacio = conEspacioSeguro((props) => <LiturgiaScreen {...props} seccion="oraciones" />);
 const AdminConEspacio = conEspacioSeguro(AdminScreen);
 
-function AppTabs({ esAdmin }) {
+// sinComunidad: entró sin comunidad → no se muestran Comunidad ni Admin
+function AppTabs({ esAdmin, sinComunidad = false }) {
   const insets = useSafeAreaInsets();
   const margenInferior = Math.max(insets.bottom, 8) + (Platform.OS === 'android' ? ELEVAR_BARRA_ANDROID : 0);
   // En la web con pantalla ancha: menú lateral a la izquierda en vez de la barra de abajo
@@ -76,9 +76,9 @@ function AppTabs({ esAdmin }) {
       })}
     >
       <Tab.Screen name="Inicio" component={InicioConEspacio} />
-      <Tab.Screen name="Comunidad" component={ComunidadConEspacio} />
-      <Tab.Screen name="Noticias" component={NoticiasConEspacio} />
+      {!sinComunidad && <Tab.Screen name="Comunidad" component={ComunidadConEspacio} />}
       <Tab.Screen name="Liturgia" component={LiturgiaConEspacio} />
+      <Tab.Screen name="Oraciones" component={OracionesConEspacio} />
       {/* La Tómbola vive dentro del panel Admin (solo para el Responsable) */}
       {esAdmin && <Tab.Screen name="Admin" component={AdminConEspacio} />}
     </Tab.Navigator>
@@ -86,7 +86,7 @@ function AppTabs({ esAdmin }) {
 }
 
 function Portero() {
-  const { modo, cargando } = useComunidad();
+  const { modo, cargando, entrarSinComunidad } = useComunidad();
   // Siempre arranca en 'bienvenida'
   const [pantalla, setPantalla] = useState('bienvenida');
 
@@ -114,6 +114,7 @@ function Portero() {
 
   if (modo === 'admin') return <AppTabs esAdmin />;
   if (modo === 'miembro') return <AppTabs esAdmin={false} />;
+  if (modo === 'rezar') return <AppTabs esAdmin={false} sinComunidad />;
 
   if (pantalla === 'unirse') {
     return (
@@ -136,6 +137,7 @@ function Portero() {
       <BienvenidaScreen
         onElegirMiembro={() => setPantalla('unirse')}
         onElegirAdmin={() => setPantalla('adminAcceso')}
+        onElegirSinComunidad={entrarSinComunidad}
       />
     </SafeAreaView>
   );

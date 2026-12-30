@@ -1,3 +1,11 @@
+/**
+ * screens/LiturgiaScreen.js
+ * Sirve a dos pestañas:
+ *  - seccion="liturgia": fecha, Escuchar, Misa del día, Evangelio, lecturas por día,
+ *    Santos y Liturgia de las Horas.
+ *  - seccion="oraciones": Rosario, oraciones y Ritos (OracionesScreen), más devociones,
+ *    el Asistente y los Recursos.
+ */
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, TouchableOpacity, ScrollView, StyleSheet, Linking, Alert, ActivityIndicator, BackHandler } from 'react-native';
 import Text from '../components/TextoEscalable';
@@ -6,6 +14,7 @@ import OracionesScreen from './OracionesScreen';
 import LecturasDiaScreen, { textoDia } from './LecturasDiaScreen';
 import CalendarioModal from '../components/CalendarioModal';
 import SantoDelDia from '../components/SantoDelDia';
+import EvangelioDia from '../components/EvangelioDia';
 import { dentroDeRango } from '../utils/lecturas';
 import { RECURSOS_FIJOS, obtenerRecursosGlobales } from '../utils/recursosFijos';
 import { Ionicons } from '@expo/vector-icons';
@@ -69,15 +78,15 @@ function LineaLecturas({ hoy, onAbrir, onCalendario }) {
   );
 }
 
-export default function LiturgiaScreen() {
+export default function LiturgiaScreen({ seccion = 'liturgia' }) {
   const { comunidadId } = useComunidad();
+  const esOraciones = seccion === 'oraciones';
   const ancha = usePantallaAncha();
   const [hoy, setHoy] = useState(new Date());
   const [recursos, setRecursos] = useState([]);
   const [globales, setGlobales] = useState(RECURSOS_FIJOS); // documentos para todas las comunidades
   const [cargando, setCargando] = useState(true);
   const [mostrarAsistente, setMostrarAsistente] = useState(false);
-  const [mostrarOraciones, setMostrarOraciones] = useState(false);
   const [fechaLecturas, setFechaLecturas] = useState(null); // si tiene fecha, se muestran las lecturas de ese día
   const [calendario, setCalendario] = useState(false);
 
@@ -92,9 +101,14 @@ export default function LiturgiaScreen() {
   }, [mostrarAsistente]);
 
   const cargar = useCallback(async () => {
-    if (!comunidadId) return;
+    obtenerRecursosGlobales().then(setGlobales);
+    // Sin comunidad (entrar sin comunidad) no hay recursos propios que buscar
+    if (!comunidadId) {
+      setRecursos([]);
+      setCargando(false);
+      return;
+    }
     try {
-      obtenerRecursosGlobales().then(setGlobales);
       const snap = await getDocs(collection(db, 'comunidades', comunidadId, 'recursos'));
       const lista = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       lista.sort((a, b) => (a.creadoEn || '').localeCompare(b.creadoEn || ''));
@@ -115,7 +129,7 @@ export default function LiturgiaScreen() {
 
   const info = informacionLiturgica(hoy);
 
-  // Oraciones maneja su propio botón "atrás" (para volver de una oración a la lista)
+  // Lecturas de otro día (pantalla propia, con su botón de volver)
   if (fechaLecturas) {
     return (
       <LecturasDiaScreen
@@ -126,10 +140,6 @@ export default function LiturgiaScreen() {
     );
   }
 
-  if (mostrarOraciones) {
-    return <OracionesScreen onVolver={() => setMostrarOraciones(false)} />;
-  }
-
   if (mostrarAsistente) {
     return (
       <View style={ancha ? styles.asistenteAncho : styles.asistenteNormal}>
@@ -138,6 +148,53 @@ export default function LiturgiaScreen() {
     );
   }
 
+  // ---------------- Pestaña Oraciones ----------------
+  if (esOraciones) {
+    const extra = (
+      <>
+        <Fila icono="globe-outline" texto="Más devociones (iBreviary)" onPress={() => abrirEnlace(URL_ORACIONES)} color={COLORS.accent} />
+
+        <Text style={styles.seccion}>{comunidadId ? 'Recursos de tu comunidad' : 'Recursos'}</Text>
+        <TouchableOpacity
+          style={styles.cardAsistente}
+          onPress={() => setMostrarAsistente(true)}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir el Asistente Católico"
+        >
+          <View style={styles.asistenteIcono}>
+            <Ionicons name="chatbubbles" size={28} color={COLORS.primary} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.asistenteTitulo}>Asistente Católico</Text>
+            <Text style={styles.asistenteTexto}>
+              Consulta qué dicen la Biblia, el Catecismo, los papas y los santos sobre un tema.
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+        </TouchableOpacity>
+        {/* Documentos fijos: los ven todos */}
+        {globales.map((r) => (
+          <Fila key={r.url} icono="document-text-outline" texto={r.titulo} onPress={() => abrirEnlace(r.url)} />
+        ))}
+        {comunidadId && cargando && <ActivityIndicator color={COLORS.primary} />}
+        {comunidadId && !cargando && recursos.length === 0 && globales.length === 0 && (
+          <View style={styles.cardVacia}>
+            <Ionicons name="link-outline" size={26} color={COLORS.textMuted} />
+            <Text style={styles.vaciaTexto}>
+              Tu responsable todavía no ha agregado enlaces (cantos, salterio, hojas de celebración).
+            </Text>
+          </View>
+        )}
+        {recursos.map((r) => (
+          <Fila key={r.id} icono="link-outline" texto={r.titulo} onPress={() => abrirEnlace(r.url)} color={COLORS.accent} />
+        ))}
+      </>
+    );
+    return <OracionesScreen enPestana extra={extra} />;
+  }
+
+  // ---------------- Pestaña Liturgia ----------------
   const seccionMisa = (
     <>
       <Text style={styles.seccion}>Escuchar</Text>
@@ -147,60 +204,23 @@ export default function LiturgiaScreen() {
       <Fila icono="reader-outline" texto="Lecturas de la Misa" onPress={() => abrirEnlace(URL_LECTURAS)} color={COLORS.accent} />
       <Fila icono="library-outline" texto="Misal" onPress={() => abrirEnlace(URL_MISAL)} color={COLORS.accent} />
 
+      <Text style={styles.subseccion}>Evangelio del día</Text>
+      <EvangelioDia fecha={hoy} />
+
       <Text style={styles.subseccion}>Lecturas por día</Text>
       <LineaLecturas hoy={hoy} onAbrir={() => setFechaLecturas(hoy)} onCalendario={() => setCalendario(true)} />
-
-      <Text style={styles.seccion}>Santos</Text>
-      <SantoDelDia fecha={hoy} />
     </>
   );
 
-  const seccionHorasYMas = (
+  const seccionHoras = (
     <>
       <Text style={styles.seccion}>Liturgia de las Horas</Text>
       {HORAS.map((h) => (
         <Fila key={h.clave} icono={h.icono} texto={h.nombre} onPress={() => abrirEnlace(urlHora(h.clave))} />
       ))}
 
-      <Text style={styles.seccion}>Oraciones</Text>
-      <Fila icono="heart-outline" texto="Santo Rosario y oraciones" onPress={() => setMostrarOraciones(true)} />
-      <Fila icono="globe-outline" texto="Más devociones (iBreviary)" onPress={() => abrirEnlace(URL_ORACIONES)} color={COLORS.accent} />
-
-      <Text style={styles.seccion}>Recursos de tu comunidad</Text>
-      <TouchableOpacity
-        style={styles.cardAsistente}
-        onPress={() => setMostrarAsistente(true)}
-        activeOpacity={0.8}
-        accessibilityRole="button"
-        accessibilityLabel="Abrir el Asistente Católico"
-      >
-        <View style={styles.asistenteIcono}>
-          <Ionicons name="chatbubbles" size={28} color={COLORS.primary} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.asistenteTitulo}>Asistente Católico</Text>
-          <Text style={styles.asistenteTexto}>
-            Consulta qué dicen la Biblia, el Catecismo, los papas y los santos sobre un tema.
-          </Text>
-        </View>
-        <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
-      </TouchableOpacity>
-      {/* Documentos fijos: los ven todas las comunidades */}
-      {globales.map((r) => (
-        <Fila key={r.url} icono="document-text-outline" texto={r.titulo} onPress={() => abrirEnlace(r.url)} />
-      ))}
-      {cargando && <ActivityIndicator color={COLORS.primary} />}
-      {!cargando && recursos.length === 0 && globales.length === 0 && (
-        <View style={styles.cardVacia}>
-          <Ionicons name="link-outline" size={26} color={COLORS.textMuted} />
-          <Text style={styles.vaciaTexto}>
-            Tu responsable todavía no ha agregado enlaces (cantos, salterio, hojas de celebración).
-          </Text>
-        </View>
-      )}
-      {recursos.map((r) => (
-        <Fila key={r.id} icono="link-outline" texto={r.titulo} onPress={() => abrirEnlace(r.url)} color={COLORS.accent} />
-      ))}
+      <Text style={styles.seccion}>Santos</Text>
+      <SantoDelDia fecha={hoy} />
     </>
   );
 
@@ -223,18 +243,18 @@ export default function LiturgiaScreen() {
       {ancha ? (
         <View style={styles.columnas}>
           <View style={styles.columna}>{seccionMisa}</View>
-          <View style={styles.columna}>{seccionHorasYMas}</View>
+          <View style={styles.columna}>{seccionHoras}</View>
         </View>
       ) : (
         <>
           {seccionMisa}
-          {seccionHorasYMas}
+          {seccionHoras}
         </>
       )}
 
       <Text style={styles.credito}>
-        Los textos de la Misa, las horas y las devociones se abren en iBreviary (Pro Terra Sancta). Las citas de cada día
-        vienen de Evangelizo y los textos completos se abren en EWTN. Los audios de Laudes y Evangelio se abren en YouTube.
+        Los textos de la Misa y las horas se abren en iBreviary (Pro Terra Sancta). Las citas de cada día vienen de
+        Evangelizo y los textos completos se abren en EWTN. Los audios de Laudes y Evangelio se abren en YouTube.
       </Text>
       <CalendarioModal
         visible={calendario}
