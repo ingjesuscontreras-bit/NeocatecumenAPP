@@ -82,7 +82,7 @@ function construirCuerpo(historial) {
 export async function preguntarAlAsistente(historial, { llamar } = {}) {
   if (typeof llamar !== 'function') {
     throw new ErrorAsistente(
-      'El asistente aún no está configurado. Avisa al Responsable de la comunidad.',
+      'El asistente no está disponible en este momento. Inténtalo más tarde.',
       'Falta la conexión con Gemini (parámetro llamar)'
     );
   }
@@ -162,7 +162,7 @@ export async function preguntarAlAsistente(historial, { llamar } = {}) {
     }
     if (estado === 400 || estado === 401 || estado === 403) {
       throw new ErrorAsistente(
-        'El asistente no está bien configurado. Avisa al Responsable de la comunidad.',
+        'El asistente no está disponible en este momento. Inténtalo más tarde.',
         ultimoDetalle
       );
     }
