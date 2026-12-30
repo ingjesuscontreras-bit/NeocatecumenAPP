@@ -155,7 +155,10 @@ export default function LiturgiaScreen({ seccion = 'liturgia' }) {
       <>
         <Fila icono="globe-outline" texto="Más devociones (iBreviary)" onPress={() => abrirEnlace(URL_ORACIONES)} color={COLORS.accent} />
 
-        <Text style={styles.seccion}>{comunidadId ? 'Recursos de tu comunidad' : 'Asistente'}</Text>
+        {/* Sin comunidad, el asistente está en Inicio y aquí no hay recursos */}
+        {comunidadId && (
+          <>
+            <Text style={styles.seccion}>Recursos de tu comunidad</Text>
         <TouchableOpacity
           style={styles.cardAsistente}
           onPress={() => setMostrarAsistente(true)}
@@ -174,7 +177,9 @@ export default function LiturgiaScreen({ seccion = 'liturgia' }) {
           </View>
           <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
         </TouchableOpacity>
-        {/* Documentos fijos: los ven todos */}
+          </>
+        )}
+        {/* Documentos fijos: solo para quien tiene comunidad */}
         {comunidadId && globales.map((r) => (
           <Fila key={r.url} icono="document-text-outline" texto={r.titulo} onPress={() => abrirEnlace(r.url)} />
         ))}

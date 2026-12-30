@@ -1,6 +1,6 @@
 import SelectorTamanoLetra from '../components/SelectorTamanoLetra';
-import React, { useCallback, useState } from 'react';
-import { View, TouchableOpacity, ScrollView, StyleSheet, Alert, ActivityIndicator, RefreshControl, Platform } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, TouchableOpacity, ScrollView, StyleSheet, Alert, ActivityIndicator, RefreshControl, Platform, BackHandler } from 'react-native';
 import Text from '../components/TextoEscalable';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { collection, getDocs } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useComunidad } from '../context/ComunidadContext';
 import LiturgiaHoy from '../components/LiturgiaHoy';
+import AsistenteScreen from './AsistenteScreen';
 import AvisosComunidad from '../components/AvisosComunidad';
 import BotonComoLlegar from '../components/BotonComoLlegar';
 import { ordenarProximas } from '../utils/eventos';
@@ -22,6 +23,17 @@ export default function InicioScreen() {
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [refresco, setRefresco] = useState(0); // le avisa a los avisos que recarguen
+  const [mostrarAsistente, setMostrarAsistente] = useState(false);
+
+  // Botón físico "atrás" de Android: cierra el asistente
+  useEffect(() => {
+    if (!mostrarAsistente) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setMostrarAsistente(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [mostrarAsistente]);
 
   const cargar = useCallback(async () => {
     if (!comunidadId) return;
@@ -110,7 +122,28 @@ export default function InicioScreen() {
     </>
   );
 
-  // Sin comunidad: en lugar de encuentros y avisos, una invitación a entrar con código
+  // Sin comunidad: primero el asistente católico, luego la invitación a entrar con código
+  const tarjetaAsistente = (
+    <TouchableOpacity
+      style={styles.cardAsistente}
+      onPress={() => setMostrarAsistente(true)}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel="Abrir tu asistente católico"
+    >
+      <View style={styles.asistenteIcono}>
+        <Ionicons name="sparkles" size={26} color={COLORS.primary} />
+      </View>
+      <View style={{ flex: 1, marginLeft: SPACING.sm + 4 }}>
+        <Text style={styles.asistenteTitulo}>Tu asistente católico</Text>
+        <Text style={styles.asistenteTexto}>
+          Pregunta lo que quieras sobre la fe y te responde con la Biblia, el Catecismo y los santos.
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
+    </TouchableOpacity>
+  );
+
   const invitacion = (
     <View style={styles.cardInvitacion}>
       <Ionicons name="people-outline" size={28} color={COLORS.primary} />
@@ -127,7 +160,11 @@ export default function InicioScreen() {
   );
 
   const avisosYEncuentros = sinComunidad ? (
-    invitacion
+    <>
+      {tarjetaAsistente}
+      <View style={{ height: SPACING.sm + 2 }} />
+      {invitacion}
+    </>
   ) : (
     <>
       {encuentros}
@@ -135,6 +172,14 @@ export default function InicioScreen() {
       <AvisosComunidad refresco={refresco} />
     </>
   );
+
+  if (mostrarAsistente) {
+    return (
+      <View style={ancha ? styles.asistenteAncho : styles.pantalla}>
+        <AsistenteScreen onVolver={() => setMostrarAsistente(false)} />
+      </View>
+    );
+  }
 
   // ========== DISEÑO DE COMPUTADORA (solo web, pantalla ancha) ==========
   if (ancha) {
@@ -199,6 +244,25 @@ export default function InicioScreen() {
 }
 
 const styles = StyleSheet.create({
+  cardAsistente: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.accent,
+    borderRadius: RADIUS.md,
+    padding: SPACING.md,
+    ...SOMBRA_TARJETA,
+  },
+  asistenteIcono: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  asistenteTitulo: { fontSize: FONT.texto + 1, fontWeight: '800', color: '#FFFFFF' },
+  asistenteTexto: { fontSize: FONT.pequeno + 1, color: '#FFFFFF', opacity: 0.92, marginTop: 2 },
+  asistenteAncho: { flex: 1, width: '100%', maxWidth: 900, alignSelf: 'center', backgroundColor: COLORS.background },
   cardInvitacion: {
     flexDirection: 'row',
     alignItems: 'flex-start',
