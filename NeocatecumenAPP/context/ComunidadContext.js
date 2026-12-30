@@ -5,6 +5,7 @@
  *  - null       → mostrar Bienvenida
  *  - 'admin'    → Responsable (correo y contraseña)
  *  - 'miembro'  → celular unido a una comunidad con el código
+ *  - 'rezar'    → entró sin comunidad (solo Liturgia y Oraciones, sin cuenta)
  *
  * Códigos de acceso: viven en la colección "codigos" (id = el código).
  * Esa colección no se puede listar; solo consultar un código que ya sabes.
@@ -39,6 +40,16 @@ const ComunidadContext = createContext(null);
 const CLAVE_STORAGE = 'neocatecumenapp:comunidadId';
 // Copia de los datos de la comunidad: permite entrar al instante aunque no haya señal
 const CLAVE_DATOS = 'neocatecumenapp:comunidadDatos';
+// Marca de "entrar sin comunidad": se recuerda para no pasar por la Bienvenida cada vez
+const CLAVE_SIN_COMUNIDAD = 'neocatecumenapp:modoSinComunidad';
+
+async function entroSinComunidad() {
+  try {
+    return (await AsyncStorage.getItem(CLAVE_SIN_COMUNIDAD)) === '1';
+  } catch (e) {
+    return false;
+  }
+}
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -75,7 +86,10 @@ export function ComunidadProvider({ children }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       try {
-        if (!user) return;
+        if (!user) {
+          if (await entroSinComunidad()) setModo('rezar');
+          return;
+        }
 
         // Responsable: tiene correo
         if (user.email) {
@@ -92,7 +106,10 @@ export function ComunidadProvider({ children }) {
 
         // Miembro: sesión anónima + comunidad guardada
         const idGuardado = await AsyncStorage.getItem(CLAVE_STORAGE);
-        if (!idGuardado) return;
+        if (!idGuardado) {
+          if (await entroSinComunidad()) setModo('rezar');
+          return;
+        }
 
         // 1) Entrar de inmediato con lo guardado, sin esperar a internet
         const datosGuardados = await leerDatosGuardados();
@@ -120,7 +137,7 @@ export function ComunidadProvider({ children }) {
           if (!snapMiembro.metadata?.fromCache) {
             // El responsable lo expulsó: limpiamos
             await AsyncStorage.multiRemove([CLAVE_STORAGE, CLAVE_DATOS]);
-            setModo(null);
+            setModo((await entroSinComunidad()) ? 'rezar' : null);
             setComunidadId(null);
             setComunidad(null);
           }
@@ -162,7 +179,19 @@ export function ComunidadProvider({ children }) {
     return codigo;
   };
 
-  const loginAdmin = (email, password) => signInWithEmailAndPassword(auth, email, password);
+  const loginAdmin = async (email, password) => {
+    const resultado = await signInWithEmailAndPassword(auth, email, password);
+    AsyncStorage.removeItem(CLAVE_SIN_COMUNIDAD).catch(() => {});
+    return resultado;
+  };
+
+  /** Entrar sin comunidad: solo Liturgia y Oraciones. No crea cuenta ni guarda datos personales. */
+  const entrarSinComunidad = async () => {
+    await AsyncStorage.setItem(CLAVE_SIN_COMUNIDAD, '1');
+    setComunidadId(null);
+    setComunidad(null);
+    setModo('rezar');
+  };
 
   const recuperarContrasena = (email) => sendPasswordResetEmail(auth, email);
 
@@ -218,6 +247,7 @@ export function ComunidadProvider({ children }) {
       const snapComunidad = await getDoc(doc(db, 'comunidades', idComunidad));
       await AsyncStorage.setItem(CLAVE_STORAGE, idComunidad);
       await AsyncStorage.setItem(CLAVE_DATOS, JSON.stringify(snapComunidad.data() || {}));
+      await AsyncStorage.removeItem(CLAVE_SIN_COMUNIDAD);
       setComunidadId(idComunidad);
       registrarPush(idComunidad, credenciales.user.uid);
       setComunidad(snapComunidad.data());
@@ -234,6 +264,12 @@ export function ComunidadProvider({ children }) {
   };
 
   const salir = async () => {
+    // Sin comunidad no hay sesión que cerrar: solo se olvida la marca
+    if (modo === 'rezar') {
+      await AsyncStorage.removeItem(CLAVE_SIN_COMUNIDAD);
+      setModo(null);
+      return;
+    }
     try {
       // Un miembro que sale libera su lugar en la lista del responsable
       if (modo === 'miembro' && comunidadId && auth.currentUser) {
@@ -242,7 +278,7 @@ export function ComunidadProvider({ children }) {
     } catch (error) {
       console.log('No se pudo quitar el registro de miembro:', error?.code);
     }
-    await AsyncStorage.multiRemove([CLAVE_STORAGE, CLAVE_DATOS]);
+    await AsyncStorage.multiRemove([CLAVE_STORAGE, CLAVE_DATOS, CLAVE_SIN_COMUNIDAD]);
     await signOut(auth);
     setModo(null);
     setComunidadId(null);
@@ -261,6 +297,7 @@ export function ComunidadProvider({ children }) {
         recuperarContrasena,
         regenerarCodigo,
         unirseConCodigo,
+        entrarSinComunidad,
         salir,
       }}
     >

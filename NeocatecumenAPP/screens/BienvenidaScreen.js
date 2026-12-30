@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { SPACING, RADIUS, FONT, SOMBRA_TARJETA } from '../theme/layout';
 
-export default function BienvenidaScreen({ onElegirAdmin, onElegirMiembro }) {
+export default function BienvenidaScreen({ onElegirAdmin, onElegirMiembro, onElegirSinComunidad }) {
   return (
     <View style={styles.container}>
       <Text style={styles.titulo}>🙏 Sinodía</Text>
@@ -24,6 +24,19 @@ export default function BienvenidaScreen({ onElegirAdmin, onElegirMiembro }) {
         <View style={{ flex: 1, marginLeft: SPACING.md - 2 }}>
           <Text style={styles.opcionAdminTitulo}>Soy el Responsable</Text>
           <Text style={styles.opcionAdminTexto}>Administrar mi comunidad</Text>
+        </View>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={styles.opcionSinComunidad}
+        onPress={onElegirSinComunidad}
+        activeOpacity={0.8}
+        accessibilityRole="button"
+      >
+        <Ionicons name="book-outline" size={30} color={COLORS.primary} />
+        <View style={{ flex: 1, marginLeft: SPACING.md - 2 }}>
+          <Text style={styles.opcionTitulo}>Entrar sin comunidad</Text>
+          <Text style={styles.opcionTexto}>Liturgia del día, Rosario, oraciones y ritos. No necesitas código.</Text>
         </View>
       </TouchableOpacity>
     </View>
@@ -75,4 +88,15 @@ const styles = StyleSheet.create({
   },
   opcionAdminTitulo: { fontSize: FONT.subtitulo, fontWeight: '700', color: '#FFFFFF' },
   opcionAdminTexto: { fontSize: FONT.pequeno, color: '#D9D3F5', marginTop: 2 },
+  opcionSinComunidad: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: RADIUS.md,
+    padding: SPACING.lg - 4,
+    marginTop: SPACING.md,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: COLORS.primary,
+    backgroundColor: 'transparent',
+  },
 });

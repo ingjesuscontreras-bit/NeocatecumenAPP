@@ -43,8 +43,11 @@ export default function InicioScreen() {
     }, [cargar])
   );
 
+  const sinComunidad = modo === 'rezar';
+
   const handleCambiarModo = () => {
-    const mensaje = `Ahora estás como ${modo === 'admin' ? 'Responsable' : 'Hermano'}. ¿Quieres salir y volver a la pantalla de inicio?`;
+    const como = modo === 'admin' ? 'Responsable' : sinComunidad ? 'visitante, sin comunidad' : 'Hermano';
+    const mensaje = `Ahora estás como ${como}. ¿Quieres salir y volver a la pantalla de inicio?`;
     // En la web, Alert de React Native no muestra nada: usamos la ventana del navegador
     if (Platform.OS === 'web') {
       if (window.confirm(`Cambiar de modo\n\n${mensaje}`)) salir();
@@ -59,9 +62,9 @@ export default function InicioScreen() {
   const banner = (
     <View style={styles.banner}>
       <View style={{ flex: 1 }}>
-        <Text style={styles.bannerEtiqueta}>TU COMUNIDAD</Text>
+        <Text style={styles.bannerEtiqueta}>{sinComunidad ? 'SINODÍA' : 'TU COMUNIDAD'}</Text>
         <Text style={styles.bannerNombre} numberOfLines={2}>
-          {comunidad?.nombre || 'Tu comunidad'}
+          {sinComunidad ? 'Liturgia y oración' : comunidad?.nombre || 'Tu comunidad'}
         </Text>
       </View>
       <TouchableOpacity style={styles.botonModo} onPress={handleCambiarModo} accessibilityLabel="Cambiar de modo">
@@ -107,7 +110,25 @@ export default function InicioScreen() {
     </>
   );
 
-  const avisosYEncuentros = (
+  // Sin comunidad: en lugar de encuentros y avisos, una invitación a entrar con código
+  const invitacion = (
+    <View style={styles.cardInvitacion}>
+      <Ionicons name="people-outline" size={28} color={COLORS.primary} />
+      <View style={{ flex: 1, marginLeft: SPACING.sm + 4 }}>
+        <Text style={styles.invitacionTitulo}>¿Tienes una comunidad?</Text>
+        <Text style={styles.invitacionTexto}>
+          Si tu responsable te dio un código, entra con él para ver los encuentros y avisos.
+        </Text>
+        <TouchableOpacity style={styles.invitacionBoton} onPress={salir} accessibilityRole="button">
+          <Text style={styles.invitacionBotonTexto}>Entrar con código</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  const avisosYEncuentros = sinComunidad ? (
+    invitacion
+  ) : (
     <>
       {encuentros}
       <View style={{ height: SPACING.sm }} />
@@ -178,6 +199,29 @@ export default function InicioScreen() {
 }
 
 const styles = StyleSheet.create({
+  cardInvitacion: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: COLORS.card,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: SPACING.md,
+    ...SOMBRA_TARJETA,
+  },
+  invitacionTitulo: { fontSize: FONT.texto + 1, fontWeight: '800', color: COLORS.text },
+  invitacionTexto: { fontSize: FONT.pequeno + 1, color: COLORS.textMuted, marginTop: 2 },
+  invitacionBoton: {
+    alignSelf: 'flex-start',
+    backgroundColor: COLORS.primary,
+    borderRadius: 20,
+    paddingVertical: SPACING.xs + 2,
+    paddingHorizontal: SPACING.md,
+    marginTop: SPACING.sm,
+    minHeight: 40,
+    justifyContent: 'center',
+  },
+  invitacionBotonTexto: { color: '#FFFFFF', fontWeight: '700', fontSize: FONT.pequeno + 1 },
   pantalla: { flex: 1, backgroundColor: COLORS.background },
   mitadSuperior: { flexGrow: 0, flexShrink: 1, maxHeight: '62%' },
   mitadInferior: {
