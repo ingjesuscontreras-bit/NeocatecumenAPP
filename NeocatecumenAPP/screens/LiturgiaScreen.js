@@ -101,13 +101,14 @@ export default function LiturgiaScreen({ seccion = 'liturgia' }) {
   }, [mostrarAsistente]);
 
   const cargar = useCallback(async () => {
-    obtenerRecursosGlobales().then(setGlobales);
-    // Sin comunidad (entrar sin comunidad) no hay recursos propios que buscar
+    // Sin comunidad no se muestran recursos: ni los fijos ni los de una comunidad
     if (!comunidadId) {
+      setGlobales([]);
       setRecursos([]);
       setCargando(false);
       return;
     }
+    obtenerRecursosGlobales().then(setGlobales);
     try {
       const snap = await getDocs(collection(db, 'comunidades', comunidadId, 'recursos'));
       const lista = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -154,7 +155,7 @@ export default function LiturgiaScreen({ seccion = 'liturgia' }) {
       <>
         <Fila icono="globe-outline" texto="Más devociones (iBreviary)" onPress={() => abrirEnlace(URL_ORACIONES)} color={COLORS.accent} />
 
-        <Text style={styles.seccion}>{comunidadId ? 'Recursos de tu comunidad' : 'Recursos'}</Text>
+        <Text style={styles.seccion}>{comunidadId ? 'Recursos de tu comunidad' : 'Asistente'}</Text>
         <TouchableOpacity
           style={styles.cardAsistente}
           onPress={() => setMostrarAsistente(true)}
@@ -174,7 +175,7 @@ export default function LiturgiaScreen({ seccion = 'liturgia' }) {
           <Ionicons name="chevron-forward" size={22} color="#FFFFFF" />
         </TouchableOpacity>
         {/* Documentos fijos: los ven todos */}
-        {globales.map((r) => (
+        {comunidadId && globales.map((r) => (
           <Fila key={r.url} icono="document-text-outline" texto={r.titulo} onPress={() => abrirEnlace(r.url)} />
         ))}
         {comunidadId && cargando && <ActivityIndicator color={COLORS.primary} />}
