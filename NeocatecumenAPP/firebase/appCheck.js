@@ -50,7 +50,14 @@ export function activarAppCheck(app) {
   try {
     const proveedor = new CustomProvider({
       getToken: async () => {
-        const { token } = await nativo.modulo.getToken(nativo.instancia, false);
+        // Si Google tarda en dar la constancia, no dejamos la app esperando para siempre:
+        // a los 8 segundos se sigue sin ella (entrar, avisos y liturgia funcionan igual).
+        const instancia = await nativo.instancia;
+        const pedido = nativo.modulo.getToken(instancia, false);
+        const limite = new Promise((_, rechazar) =>
+          setTimeout(() => rechazar(new Error('App Check tardó demasiado')), 8000)
+        );
+        const { token } = await Promise.race([pedido, limite]);
         return { token, expireTimeMillis: vencimiento(token) };
       },
     });
