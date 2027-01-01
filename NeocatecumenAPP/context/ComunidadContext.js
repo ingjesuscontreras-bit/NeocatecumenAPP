@@ -35,6 +35,7 @@ import {
 import { auth, db } from '../firebase/config';
 import { generarCodigoAcceso } from '../utils/generarCodigo';
 import { registrarPush } from '../utils/registrarPush';
+import { registrarIngreso, registrarUso } from '../utils/registroHermano';
 
 const ComunidadContext = createContext(null);
 const CLAVE_STORAGE = 'neocatecumenapp:comunidadId';
@@ -152,6 +153,7 @@ export function ComunidadProvider({ children }) {
           setModo('miembro');
           AsyncStorage.setItem(CLAVE_DATOS, JSON.stringify(datos)).catch(() => {});
           registrarPush(idGuardado, user.uid);
+          registrarUso(idGuardado, user.uid); // fecha del último uso (1 vez al día)
         }
       } catch (error) {
         console.log('Error al restaurar la sesión:', error);
@@ -250,6 +252,7 @@ export function ComunidadProvider({ children }) {
       await AsyncStorage.removeItem(CLAVE_SIN_COMUNIDAD);
       setComunidadId(idComunidad);
       registrarPush(idComunidad, credenciales.user.uid);
+      registrarIngreso(idComunidad, credenciales.user.uid, nombreMostrado || 'Hermano/a');
       setComunidad(snapComunidad.data());
       setModo('miembro');
     } catch (error) {
