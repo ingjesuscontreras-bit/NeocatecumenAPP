@@ -40,6 +40,7 @@ export default function AsistenteScreen({ onVolver }) {
   const [mensajes, setMensajes] = useState([BIENVENIDA]);
   const [texto, setTexto] = useState('');
   const [cargando, setCargando] = useState(false);
+  const [avisoAbierto, setAvisoAbierto] = useState(false); // aviso corto; al tocarlo se ve completo
   const listaRef = useRef(null);
   const ultimoEnvioRef = useRef(0);
 
@@ -142,18 +143,14 @@ export default function AsistenteScreen({ onVolver }) {
             onPress={onVolver}
             style={({ pressed }) => [styles.botonVolver, pressed && styles.presionado]}
             accessibilityRole="button"
-            accessibilityLabel="Volver a Liturgia"
+            accessibilityLabel="Volver"
             hitSlop={8}
           >
             <Ionicons name="arrow-back" size={28} color={C.primario} />
           </Pressable>
         )}
-        <Text style={styles.titulo}>Asistente Católico</Text>
-      </View>
-      <View style={styles.cabecera}>
-        <Text style={styles.nota}>
-          Responde con fuentes oficiales de la Iglesia. Puede equivocarse: verifica las citas y, ante dudas
-          personales, habla con tus catequistas o tu presbítero.
+        <Text style={styles.titulo} numberOfLines={1}>
+          Asistente Católico
         </Text>
         {!soloBienvenida && (
           <Pressable
@@ -161,12 +158,31 @@ export default function AsistenteScreen({ onVolver }) {
             style={({ pressed }) => [styles.botonNueva, pressed && styles.presionado]}
             accessibilityRole="button"
             accessibilityLabel="Empezar una nueva conversación"
+            hitSlop={8}
           >
-            <Ionicons name="refresh" size={20} color={C.primario} />
-            <Text style={styles.botonNuevaTexto}>Nueva</Text>
+            <Ionicons name="refresh" size={24} color={C.primario} />
           </Pressable>
         )}
       </View>
+      <Pressable
+        onPress={() => setAvisoAbierto((v) => !v)}
+        style={styles.cabecera}
+        accessibilityRole="button"
+        accessibilityLabel={avisoAbierto ? 'Ocultar el aviso completo' : 'Ver el aviso completo'}
+      >
+        <Ionicons name="information-circle-outline" size={16} color={C.textoSuave} />
+        {avisoAbierto ? (
+          <Text style={styles.nota}>
+            Responde con fuentes oficiales de la Iglesia. Puede equivocarse: verifica las citas y, ante dudas
+            personales, habla con tus catequistas o tu presbítero.
+          </Text>
+        ) : (
+          <Text style={styles.nota} numberOfLines={1}>
+            Fuentes oficiales de la Iglesia. Verifica las citas.
+          </Text>
+        )}
+        <Ionicons name={avisoAbierto ? 'chevron-up' : 'chevron-down'} size={14} color={C.textoSuave} />
+      </Pressable>
 
       <FlatList
         ref={listaRef}
@@ -214,6 +230,7 @@ export default function AsistenteScreen({ onVolver }) {
           maxLength={MAX_CARACTERES}
           editable={!cargando}
           accessibilityLabel="Escribe tu consulta"
+          maxFontSizeMultiplier={1.4}
         />
         <Pressable
           onPress={() => enviar()}
@@ -244,29 +261,19 @@ const styles = StyleSheet.create({
     backgroundColor: C.tarjeta,
   },
   botonVolver: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
-  titulo: { fontSize: 22, fontWeight: '800', color: C.texto },
+  titulo: { flex: 1, fontSize: 20, fontWeight: '800', color: C.texto },
   cabecera: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 6,
     paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingVertical: 6,
     borderBottomWidth: 1,
     borderBottomColor: C.borde,
     backgroundColor: C.tarjeta,
   },
-  nota: { flex: 1, fontSize: 14, lineHeight: 20, color: C.textoSuave },
-  botonNueva: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 12,
-    minHeight: 44,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    borderColor: C.primario,
-  },
-  botonNuevaTexto: { fontSize: 16, fontWeight: '600', color: C.primario },
+  nota: { flex: 1, fontSize: 13, lineHeight: 18, color: C.textoSuave },
+  botonNueva: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },
   lista: { padding: 16, gap: 12 },
   burbuja: { maxWidth: '92%', borderRadius: 16, padding: 14 },
   burbujaUsuario: { alignSelf: 'flex-end', backgroundColor: C.burbujaUsuario },
