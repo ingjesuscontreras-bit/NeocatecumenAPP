@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logueado() {
+      return request.auth != null;
+    }
+
+    function esAnonimo() {
+      return request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+
+    function comunidad(cid) {
+      return get(/databases/$(database)/documents/comunidades/$(cid)).data;
+    }
+
+    function esAdmin(cid) {
+      return logueado() && !esAnonimo() && comunidad(cid).adminUid == request.auth.uid;
+    }
+
+    function esMiembro(cid) {
+      return logueado()
+        && exists(/databases/$(database)/documents/comunidades/$(cid)/miembros/$(request.auth.uid));
+    }
+
+    // Códigos de acceso: se puede consultar uno concreto, nunca listarlos
+    match /codigos/{codigo} {
+      allow get: if logueado();
+      allow list: if false;
+      allow create: if logueado() && !esAnonimo()
+                    && request.resource.data.adminUid == request.auth.uid
+                    && comunidad(request.resource.data.comunidadId).adminUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if logueado() && !esAnonimo()
+                    && resource.data.adminUid == request.auth.uid;
+    }
+
+    // Documentos fijos para todas las comunidades (Catecismo, Resucitó...): solo lectura
+    match /recursosGlobales/{id} {
+      allow read: if logueado();
+      allow write: if false;
+    }
+
+    match /comunidades/{cid} {
+      allow get: if esAdmin(cid) || esMiembro(cid);
+      allow list: if logueado() && !esAnonimo()
+                  && resource.data.adminUid == request.auth.uid;
+      allow create: if logueado() && !esAnonimo()
+                    && request.resource.data.adminUid == request.auth.uid;
+      allow update: if esAdmin(cid)
+                    && request.resource.data.adminUid == resource.data.adminUid;
+      allow delete: if false;
+
+      match /avisos/{id} {
+        allow read: if esAdmin(cid) || esMiembro(cid);
+        allow write: if esAdmin(cid);
+      }
+
+      match /hermanos/{id} {
+        allow read: if esAdmin(cid) || esMiembro(cid);
+        allow write: if esAdmin(cid);
+      }
+
+      match /celebraciones/{id} {
+        allow read: if esAdmin(cid) || esMiembro(cid);
+        allow write: if esAdmin(cid);
+      }
+
+      match /recursos/{id} {
+        allow read: if esAdmin(cid) || esMiembro(cid);
+        allow write: if esAdmin(cid);
+      }
+
+      match /miembros/{uid} {
+        allow get: if esAdmin(cid) || (logueado() && request.auth.uid == uid);
+        allow list: if esAdmin(cid);
+        allow create: if logueado() && request.auth.uid == uid
+                      && request.resource.data.keys().hasOnly(['nombreMostrado', 'fechaUnion', 'codigo'])
+                      && request.resource.data.codigo == comunidad(cid).codigoAcceso;
+        // Cada hermano, solo en SU registro, puede cambiar el aviso de notificaciones,
+        // el nombre normalizado y la fecha de último uso. Nada más.
+        allow update: if logueado() && request.auth.uid == uid
+                      && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['pushToken', 'nombreClave', 'ultimoUso'])
+                      && (!('nombreClave' in request.resource.data)
+                          || (request.resource.data.nombreClave is string
+                              && request.resource.data.nombreClave.size() <= 80))
+                      && (!('ultimoUso' in request.resource.data)
+                          || (request.resource.data.ultimoUso is string
+                              && request.resource.data.ultimoUso.size() <= 40));
+        allow delete: if esAdmin(cid) || (logueado() && request.auth.uid == uid);
+      }
+    }
+  }
+}
