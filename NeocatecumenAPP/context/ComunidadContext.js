@@ -54,6 +54,24 @@ async function entroSinComunidad() {
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Si un paso de "entrar con código" no responde, avisamos en vez de quedarnos pensando.
+// El nombre del paso ayuda a saber dónde se traba.
+function conLimite(promesa, paso, ms = 20000) {
+  let reloj;
+  const limite = new Promise((_, rechazar) => {
+    reloj = setTimeout(
+      () =>
+        rechazar(
+          new Error(
+            `La conexión está tardando demasiado (paso: ${paso}). Revisa tu internet, cambia entre wifi y datos, e inténtalo de nuevo.`
+          )
+        ),
+      ms
+    );
+  });
+  return Promise.race([promesa, limite]).finally(() => clearTimeout(reloj));
+}
+
 // Repite una consulta si falla por conexión (señal débil al abrir la app).
 async function conReintentos(consulta, intentos = 3) {
   let ultimoError;
@@ -231,22 +249,35 @@ export function ComunidadProvider({ children }) {
       throw new Error(mensajeInvalido);
     }
 
-    const credenciales = await signInAnonymously(auth);
+    let credenciales;
     try {
-      const snapCodigo = await getDoc(doc(db, 'codigos', codigoLimpio));
+      credenciales = await conLimite(signInAnonymously(auth), 'sesión');
+    } catch (error) {
+      if (error?.code === 'auth/network-request-failed') {
+        throw new Error(
+          'No se pudo conectar con el servidor. Revisa que tengas internet, que la fecha y hora del teléfono sean automáticas, y que no haya una VPN o un "DNS privado" activo. Luego inténtalo de nuevo.'
+        );
+      }
+      throw error;
+    }
+    try {
+      const snapCodigo = await conLimite(getDoc(doc(db, 'codigos', codigoLimpio)), 'código');
       if (!snapCodigo.exists()) {
         throw new Error(mensajeInvalido);
       }
       const idComunidad = snapCodigo.data().comunidadId;
 
       // Guardamos el código en el registro: así las reglas comprueban que lo conoce
-      await setDoc(doc(db, 'comunidades', idComunidad, 'miembros', credenciales.user.uid), {
-        nombreMostrado: nombreMostrado || 'Hermano/a',
-        fechaUnion: new Date().toISOString(),
-        codigo: codigoLimpio,
-      });
+      await conLimite(
+        setDoc(doc(db, 'comunidades', idComunidad, 'miembros', credenciales.user.uid), {
+          nombreMostrado: nombreMostrado || 'Hermano/a',
+          fechaUnion: new Date().toISOString(),
+          codigo: codigoLimpio,
+        }),
+        'registro'
+      );
 
-      const snapComunidad = await getDoc(doc(db, 'comunidades', idComunidad));
+      const snapComunidad = await conLimite(getDoc(doc(db, 'comunidades', idComunidad)), 'comunidad');
       await AsyncStorage.setItem(CLAVE_STORAGE, idComunidad);
       await AsyncStorage.setItem(CLAVE_DATOS, JSON.stringify(snapComunidad.data() || {}));
       await AsyncStorage.removeItem(CLAVE_SIN_COMUNIDAD);
